@@ -12,7 +12,7 @@
       return;
     }
 
-    const perPage = parseInt(tableWrapper.dataset.perPage || "10", 10);
+    const perPage = Number.parseInt(tableWrapper.dataset.perPage || "10", 10);
     const baseRows = Array.from(tbody.querySelectorAll("tr"));
     let rows = baseRows.slice();
     const pagination = tableWrapper.querySelector("[data-pagination]");
@@ -69,7 +69,7 @@
           char.toUpperCase(),
         );
         const value = row.dataset[datasetKey];
-        const parsed = value ? parseFloat(value) : 0;
+        const parsed = value ? Number.parseFloat(value) : 0;
         return Number.isFinite(parsed) ? parsed : 0;
       }
 
@@ -153,7 +153,8 @@
         const bIsNumeric = NUMERIC_TOKEN_PATTERN.test(tokenB);
 
         if (aIsNumeric && bIsNumeric) {
-          const diff = parseInt(tokenA, 10) - parseInt(tokenB, 10);
+          const diff =
+            Number.parseInt(tokenA, 10) - Number.parseInt(tokenB, 10);
           if (diff !== 0) {
             return diff;
           }
