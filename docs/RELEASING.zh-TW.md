@@ -6,10 +6,12 @@
 
 ## 一、發布前檢查
 
-1. 確認外掛版本三處都是 `1.10.1`：
+1. 確認外掛版本下列各處都是 `1.10.1`：
    - `site-add-on-watchdog.php` 的 `Version`
    - `src/Version.php` 的 `Version::NUMBER`
    - `readme.txt` 的 `Stable tag`
+   - `.github/workflows/ci.yml` 的打包指令、成品名稱和路徑
+   - `scripts/build-release.ps1` 的預設版本與翻譯範本的 `Project-Id-Version`
 2. 在 Git 專案執行完整測試：
 
    ```powershell
@@ -70,7 +72,7 @@
 3. 建議 commit 訊息：
 
    ```text
-   Release 1.10.1: tabbed dashboard, lighter page loads, uninstall cleanup
+   Release 1.10.1: keep same-version WPScan findings when lookups fail
    ```
 
 4. Commit 成功後記下 revision number。
@@ -94,7 +96,7 @@
 1. WordPress.org 偵測到新 tag 後，若此外掛有啟用 Release Confirmation，開啟通知信中的連結或外掛頁面的 Release Management 提示。
 2. 確認 `1.10.1` 發布。沒有完成這一步時，tag 可能已存在但使用者還收不到更新。
 3. 等待 CDN 與目錄快取更新；圖示和 banner 通常幾分鐘，尖峰時可能數小時。
-4. 驗證外掛頁顯示版本 1.10.1、Tested up to 7.1（代表 7.1.4）、新 changelog、圖示與 banner。
+4. 驗證外掛頁顯示版本 1.10.1、Tested up to 7.1、新 changelog、圖示與 banner。
 
 ## 九、建立 Git tag 與 GitHub Release
 
