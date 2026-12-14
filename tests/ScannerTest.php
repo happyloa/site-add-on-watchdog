@@ -19,6 +19,33 @@ class ScannerTest extends TestCase
         Functions\when('sanitize_key')->alias(static fn ($value) => strtolower((string) $value));
     }
 
+    public function testFailedLookupKeepsOnlyMatchingFindingsAndRefreshesDirectoryData(): void
+    {
+        Functions\when('get_plugins')->justReturn([
+            'sample/sample.php' => ['Name' => 'Sample', 'Version' => '1.0'],
+            'other/other.php' => ['Name' => 'Other', 'Version' => '2.0'],
+        ]);
+        Functions\when('sanitize_title')->alias(static fn ($value) => $value);
+        Functions\when('sanitize_text_field')->alias(static fn ($value) => $value);
+        Functions\when('__')->alias(static fn ($value) => $value);
+        $details = ['vulnerabilities' => [['title' => 'Known issue']]];
+        Functions\when('get_option')->alias(static fn ($option) => $option === 'siteadwa_risks' ? [
+            (new Risk('sample', 'Sample', '1.0', null, ['Old'], $details))->toArray(),
+            (new Risk('other', 'Other', '1.0', null, ['Old'], $details))->toArray(),
+        ] : []);
+        Functions\when('plugins_api')->justReturn((object) ['version' => '2.0']);
+        Functions\when('is_wp_error')->justReturn(false);
+        Functions\when('wp_remote_get')->justReturn([]);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(503);
+
+        $scanner = new Scanner(new RiskRepository(), new VersionComparator(), new WPScanClient('key'));
+        $risks = $scanner->scan();
+        self::assertCount(1, $risks);
+        self::assertSame('sample', $risks[0]->pluginSlug);
+        self::assertSame('2.0', $risks[0]->remoteVersion);
+        self::assertSame($details, $risks[0]->details);
+    }
+
     public function testDetectsVersionAndChangelogRisks(): void
     {
         Functions\when('get_plugins')->justReturn([

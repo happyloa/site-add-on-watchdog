@@ -4,7 +4,7 @@ Tags: security, plugins, monitoring, notifications
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.10.0
+Stable tag: 1.10.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,6 +129,9 @@ The development repository is available on GitHub: https://github.com/happyloa/s
 
 == Changelog ==
 
+= 1.10.1 =
+* Keep existing alerts for the installed version when WPScan is unavailable. Retry invalid responses on the next scan.
+
 = 1.10.0 =
 * Split the dashboard into Risks, History, Settings, and Delivery tabs, and show when the last scan ran and when the next one is due.
 * Check plugins that are not in the WordPress.org directory against WPScan when an API key is configured.
@@ -185,6 +188,9 @@ The development repository is available on GitHub: https://github.com/happyloa/s
 For earlier releases, see the full [GitHub changelog](https://github.com/happyloa/site-add-on-watchdog/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.10.1 =
+* Keep existing alerts for the installed version when WPScan is unavailable. Retry invalid responses on the next scan.
 
 = 1.10.0 =
 Email alerts to administrators are now on by default as documented. If you never saved the Watchdog settings and do not want them, switch Email off under Settings. Also adds a tabbed dashboard and removes a database write from every page load.

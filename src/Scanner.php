@@ -32,6 +32,16 @@ class Scanner
         $plugins = get_plugins();
         $ignored = $this->riskRepository->ignored();
         $previousRisks = null;
+        $previous = function (string $slug, string $version) use (&$previousRisks): ?Risk {
+            if ($previousRisks === null) {
+                $previousRisks = [];
+                foreach ($this->riskRepository->all() as $risk) {
+                    $previousRisks[$risk->pluginSlug] = $risk;
+                }
+            }
+            $prior = $previousRisks[$slug] ?? null;
+            return $prior && $prior->localVersion === $version ? $prior : null;
+        };
 
         $risks = [];
         foreach ($plugins as $pluginFile => $pluginData) {
@@ -45,22 +55,10 @@ class Scanner
             }
 
             try {
-                $risk = $this->scanPlugin($slug, $pluginData);
+                $risk = $this->scanPlugin($slug, $pluginData, $previous);
             } catch (\Throwable $error) {
                 $this->recordPluginScanError($slug, $error);
-                if ($previousRisks === null) {
-                    $previousRisks = [];
-                    foreach ($this->riskRepository->all() as $previousRisk) {
-                        $previousRisks[$previousRisk->pluginSlug] = $previousRisk;
-                    }
-                }
-                if (
-                    isset($previousRisks[$slug])
-                    && $previousRisks[$slug]->localVersion === (string) ($pluginData['Version'] ?? '')
-                ) {
-                    $risks[] = $previousRisks[$slug];
-                }
-                continue;
+                $risk = $previous($slug, (string) ($pluginData['Version'] ?? ''));
             }
 
             if ($risk !== null) {
@@ -74,7 +72,7 @@ class Scanner
     /**
      * @param array<string, mixed> $pluginData
      */
-    private function scanPlugin(string $slug, array $pluginData): ?Risk
+    private function scanPlugin(string $slug, array $pluginData, callable $previous): ?Risk
     {
         $remote         = $this->fetchRemoteData($slug);
         $reasons        = [];
@@ -123,6 +121,10 @@ class Scanner
             $this->wpscanClient->fetchVulnerabilities($slug, $localVersion),
             'is_array'
         ));
+        if ($this->wpscanClient->lastLookupFailed()) {
+            // Keep only the previous WPScan findings. Directory data is fresh.
+            $vulnerabilities = $previous($slug, $localVersion)?->details['vulnerabilities'] ?? [];
+        }
         if ($vulnerabilities !== []) {
             $vulnerabilities = array_map(
                 fn (array $vulnerability): array => $this->enrichVulnerability($vulnerability),

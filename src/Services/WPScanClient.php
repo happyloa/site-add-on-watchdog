@@ -31,8 +31,16 @@ class WPScanClient
         return (string) $this->apiKey;
     }
 
+    private bool $lookupFailed = false;
+
+    public function lastLookupFailed(): bool
+    {
+        return $this->lookupFailed;
+    }
+
     public function fetchVulnerabilities(string $pluginSlug, string $pluginVersion = ''): array
     {
+        $this->lookupFailed = false;
         if (! $this->isEnabled()) {
             return [];
         }
@@ -49,6 +57,7 @@ class WPScanClient
         }
 
         if ($this->isInCooldown()) {
+            $this->lookupFailed = true;
             return [];
         }
 
@@ -65,17 +74,23 @@ class WPScanClient
         );
 
         if (is_wp_error($response)) {
+            $this->lookupFailed = true;
             return [];
         }
 
         $code = wp_remote_retrieve_response_code($response);
         if ($code !== 200) {
+            $this->lookupFailed = true;
             $this->recordErrorResponse($code);
             return [];
         }
 
         $body = json_decode(wp_remote_retrieve_body($response), true);
         $rawVulnerabilities = $this->extractVulnerabilities($body, $pluginSlug);
+        if ($rawVulnerabilities === null) {
+            $this->lookupFailed = true;
+            return [];
+        }
         if ($rawVulnerabilities === []) {
             delete_transient($this->getErrorKey());
             set_transient($cacheKey, [], $this->getCacheTtl());
@@ -125,12 +140,12 @@ class WPScanClient
 
     /**
      * @param mixed $body
-     * @return array<int, array<string, mixed>>
+     * @return array<int, array<string, mixed>>|null
      */
-    private function extractVulnerabilities(mixed $body, string $pluginSlug): array
+    private function extractVulnerabilities(mixed $body, string $pluginSlug): ?array
     {
         if (! is_array($body)) {
-            return [];
+            return null;
         }
 
         $pluginData = $body;
@@ -139,10 +154,12 @@ class WPScanClient
         }
 
         if (! isset($pluginData['vulnerabilities']) || ! is_array($pluginData['vulnerabilities'])) {
-            return [];
+            return null;
         }
 
-        return array_values(array_filter($pluginData['vulnerabilities'], 'is_array'));
+        $items = $pluginData['vulnerabilities'];
+        $valid = array_values(array_filter($items, 'is_array'));
+        return $items !== [] && $valid === [] ? null : $valid;
     }
 
     /**

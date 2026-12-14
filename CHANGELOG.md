@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.1] - 2026-12-14
+
+### Fixed
+
+- Keep previous WPScan findings for the same installed version during outages and rate limits. Directory update notices still refresh.
+- Retry malformed WPScan responses on the next scan instead of caching them as empty results for 12 hours.
+
 ## [1.10.0] - 2026-11-13
 
 ### Added

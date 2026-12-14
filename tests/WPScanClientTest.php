@@ -23,6 +23,24 @@ class WPScanClientTest extends TestCase
         when('wp_remote_retrieve_body')->alias(static fn (array $response): string => $response['body']);
     }
 
+    public function testInvalidResponseIsRetriedAndValidEmptyResultClearsFailure(): void
+    {
+        when('get_transient')->justReturn(false);
+        $ok = ['response' => ['code' => 200]];
+        expect('wp_remote_get')->times(3)->andReturn(
+            $ok + ['body' => '{'],
+            $ok + ['body' => '{"vulnerabilities":[null]}'],
+            $ok + ['body' => '{"vulnerabilities":[]}']
+        );
+        expect('set_transient')->once()->with($this->cacheKey('demo', '1.0'), [], 12 * HOUR_IN_SECONDS);
+        expect('delete_transient')->once();
+        $client = new WPScanClient('key');
+        foreach ([true, true, false] as $failed) {
+            self::assertSame([], $client->fetchVulnerabilities('demo', '1.0'));
+            self::assertSame($failed, $client->lastLookupFailed());
+        }
+    }
+
     public function testUsesInstalledVersionAndCachesOnlyActiveVulnerabilities(): void
     {
         $slug = 'contact-form-7';
@@ -220,6 +238,7 @@ class WPScanClientTest extends TestCase
 
         self::assertSame([], $client->fetchVulnerabilities('akismet', '5.3.1'));
         self::assertSame([], $client->fetchVulnerabilities('jetpack', '13.1'));
+        self::assertTrue($client->lastLookupFailed());
         self::assertSame(
             [
                 'code'    => $code,
