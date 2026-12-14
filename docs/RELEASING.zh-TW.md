@@ -96,7 +96,7 @@
 1. WordPress.org 偵測到新 tag 後，若此外掛有啟用 Release Confirmation，開啟通知信中的連結或外掛頁面的 Release Management 提示。
 2. 確認 `1.10.1` 發布。沒有完成這一步時，tag 可能已存在但使用者還收不到更新。
 3. 等待 CDN 與目錄快取更新；圖示和 banner 通常幾分鐘，尖峰時可能數小時。
-4. 驗證外掛頁顯示版本 1.10.1、Tested up to 7.1、新 changelog、圖示與 banner。
+4. 驗證外掛頁顯示版本 1.10.1、Tested up to 7.2、新 changelog、圖示與 banner。
 
 ## 九、建立 Git tag 與 GitHub Release
 

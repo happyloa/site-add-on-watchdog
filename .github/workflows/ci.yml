@@ -79,7 +79,7 @@ jobs:
           include-experimental: false
       - name: Verify WordPress version and packaged scan
         run: |
-          wp-env run cli wp eval 'if (version_compare(get_bloginfo("version"), "7.1.3", "<") || version_compare(get_bloginfo("version"), "7.2", ">=")) { WP_CLI::error("Expected WordPress 7.1.3 or a newer 7.1 patch release."); }'
+          wp-env run cli wp eval 'if (version_compare(get_bloginfo("version"), "7.2", "<") || version_compare(get_bloginfo("version"), "7.3", ">=")) { WP_CLI::error("Expected WordPress 7.2 or a newer 7.2 patch release."); }'
           wp-env run cli wp watchdog scan --notify=false
           wp-env run cli wp eval 'if (get_transient("siteadwa_scan_error") || ! get_option("siteadwa_risk_history")) { WP_CLI::error("The scan did not save its results."); }'
       - name: Verify packaged email delivery through SMTP

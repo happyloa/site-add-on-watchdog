@@ -1,5 +1,5 @@
 {
-    "core": "https://wordpress.org/wordpress-7.1.4.zip",
+    "core": "https://downloads.wordpress.org/release/wordpress-7.2.zip",
     "plugins": ["."],
     "testsEnvironment": false,
     "port": 8894,

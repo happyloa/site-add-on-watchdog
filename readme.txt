@@ -2,7 +2,7 @@
 Contributors: aaronhsieh
 Tags: security, plugins, monitoring, notifications
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Stable tag: 1.10.1
 License: GPLv2 or later
@@ -130,6 +130,7 @@ The development repository is available on GitHub: https://github.com/happyloa/s
 == Changelog ==
 
 = 1.10.1 =
+* Test the packaged plugin on WordPress 7.2.
 * Keep existing alerts for the installed version when WPScan is unavailable. Retry invalid responses on the next scan.
 
 = 1.10.0 =

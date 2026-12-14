@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.10.1] - 2026-12-14
 
+### Changed
+
+- Run packaged scan and email delivery tests on WordPress 7.2.
+
 ### Fixed
 
 - Keep previous WPScan findings for the same installed version during outages and rate limits. Directory update notices still refresh.
