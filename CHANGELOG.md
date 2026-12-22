@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.2] - 2026-12-22
+
+### Changed
+
+- Run the test suite on PHP 8.6.
+
+### Fixed
+
+- Run daily and weekly scans when they are due. Each page load moved a due scan to the next day or week before WP-Cron could start it, so scheduled scans never ran on sites with regular traffic. Testing mode, manual, REST, and WP-CLI scans were not affected.
+- Apply small changes to the scan time. Moving a daily scan by up to 72 minutes, or a weekly scan by up to about eight hours, kept the old time.
+
 ## [1.10.1] - 2026-12-14
 
 ### Changed

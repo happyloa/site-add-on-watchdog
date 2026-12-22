@@ -1,6 +1,6 @@
 # Site Add-on Watchdog architecture
 
-Version 1.10.1 keeps the WordPress entry file deliberately small and puts each responsibility behind a focused class.
+Version 1.10.2 keeps the WordPress entry file deliberately small and puts each responsibility behind a focused class.
 
 ```text
 site-add-on-watchdog.php
@@ -26,7 +26,7 @@ site-add-on-watchdog.php
 - `RiskRepository` and `SettingsRepository` own the shapes of the risk and settings options. `NotificationQueue` owns the queue and `Plugin` owns the cron status. The `MigratesLegacyOptions` trait holds the fallback to the option names used before the rename.
 - `uninstall.php` deletes those options and the scheduled events when the plugin is deleted. Add any new option to its list.
 - `Scanner` contains provider isolation and cached WordPress.org lookups. A plugin with no directory entry skips the version checks and still gets its WPScan lookup. A temporary lookup failure keeps that plugin's previous risk and does not abort the remaining scan.
-- `Plugin::schedule()` runs on every request, so it must stay cheap. It writes the cron status only when the status changes.
+- `Plugin::schedule()` runs on every request, so it must stay cheap. It writes the cron status only when the status changes. It also runs while `wp-cron.php` loads, so it must leave a due event for WP-Cron to run.
 - `Notifier` creates delivery jobs, while `MessageFormatter` owns platform payload formats and `NotificationQueue` owns retry state.
 - Email uses the site's WordPress mail transport. Temporary `wp_mail_failed` listeners capture provider errors, and mail plugin exceptions are contained so other channels can continue. A successful return confirms acceptance for sending, not inbox delivery.
 - `AdminPage` handles permissions, nonces, redirects, and rendering. Sorting remains independently testable through `RiskSorter`, which also supplies the sort and search values the risk table script reads.
@@ -49,6 +49,6 @@ site-add-on-watchdog.php
 
 - `composer test` runs the PHPUnit suite.
 - `composer lint` runs the repository's PSR-12 PHPCS ruleset; the official Plugin Check action supplies WordPress-specific review checks.
-- GitHub Actions tests PHP 8.1 through 8.5 and runs the official WordPress Plugin Check action.
+- GitHub Actions tests PHP 8.1 through 8.6 and runs the official WordPress Plugin Check action.
 - The packaged plugin is tested against a local Mailpit SMTP server, including recipients, HTML content, connection failures, queue retries, and mail plugin exceptions.
 - `scripts/build-release.ps1` creates the installable ZIP from an explicit allowlist, keeping tests, build tooling, repository artwork, and WordPress.org directory assets outside the plugin package.

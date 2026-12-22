@@ -4,7 +4,7 @@ Tags: security, plugins, monitoring, notifications
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.10.1
+Stable tag: 1.10.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,6 +129,10 @@ The development repository is available on GitHub: https://github.com/happyloa/s
 
 == Changelog ==
 
+= 1.10.2 =
+* Run daily and weekly scans when they are due. On sites with regular traffic, a due scan was moved to the next day or week before WP-Cron could start it.
+* Apply small changes to the daily or weekly scan time.
+
 = 1.10.1 =
 * Test the packaged plugin on WordPress 7.2.
 * Keep existing alerts for the installed version when WPScan is unavailable. Retry invalid responses on the next scan.
@@ -189,6 +193,9 @@ The development repository is available on GitHub: https://github.com/happyloa/s
 For earlier releases, see the full [GitHub changelog](https://github.com/happyloa/site-add-on-watchdog/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.10.2 =
+Fixes daily and weekly scans that never ran on sites with regular traffic. Administrators may start receiving alert emails after this update; switch Email off under Settings if you do not want them.
 
 = 1.10.1 =
 * Keep existing alerts for the installed version when WPScan is unavailable. Retry invalid responses on the next scan.

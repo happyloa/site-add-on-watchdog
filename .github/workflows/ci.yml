@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
 
 permissions:
@@ -20,11 +20,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: [ "8.1", "8.2", "8.3", "8.4", "8.5" ]
+        php-version: ["8.1", "8.2", "8.3", "8.4", "8.5", "8.6"]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php-version }}
           coverage: none
@@ -34,7 +34,7 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
       - name: Run PHPCS
-        if: matrix.php-version == '8.5'
+        if: matrix.php-version == '8.6'
         run: vendor/bin/phpcs
       - name: Run PHPUnit
         run: vendor/bin/phpunit
@@ -44,15 +44,15 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Build WordPress release ZIP
         shell: pwsh
-        run: ./scripts/build-release.ps1 -Version 1.10.1
+        run: ./scripts/build-release.ps1 -Version 1.10.2
       - name: Upload release package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: site-add-on-watchdog-1.10.1
-          path: dist/site-add-on-watchdog-1.10.1.zip
+          name: site-add-on-watchdog-1.10.2
+          path: dist/site-add-on-watchdog-1.10.2.zip
           if-no-files-found: error
 
   plugin-check:
@@ -61,16 +61,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           path: source
       - name: Download release package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
-          name: site-add-on-watchdog-1.10.1
+          name: site-add-on-watchdog-1.10.2
           path: dist
       - name: Extract release package
-        run: unzip -q dist/site-add-on-watchdog-1.10.1.zip -d dist/plugin-check
+        run: unzip -q dist/site-add-on-watchdog-1.10.2.zip -d dist/plugin-check
       - name: Run official WordPress checks
         uses: wordpress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
@@ -91,6 +91,13 @@ jobs:
           docker cp source/tests/integration/email-smoke.php "$cli_container:/tmp/watchdog-email-smoke.php"
           wp-env run cli wp config set WP_ENVIRONMENT_TYPE local --type=constant
           wp-env run cli wp eval-file /tmp/watchdog-email-smoke.php
+      - name: Verify a due daily scan runs through WP-Cron
+        run: |
+          # Without this, loading WordPress spawns WP-Cron and its lock makes the next command skip the run.
+          wp-env run cli wp config set DISABLE_WP_CRON true --raw --type=constant
+          wp-env run cli wp eval 'delete_transient("doing_cron"); delete_option("siteadwa_risk_history"); wp_clear_scheduled_hook("siteadwa_scheduled_scan"); wp_schedule_event(time() - 60, "daily", "siteadwa_scheduled_scan");'
+          wp-env run cli wp cron event run --due-now
+          wp-env run cli wp eval 'if (! get_option("siteadwa_risk_history")) { WP_CLI::error("The due daily scan did not run."); }'
       - name: Stop SMTP test service
         if: always()
         run: docker rm --force watchdog-mailpit || true
