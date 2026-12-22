@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.3] - 2026-12-22
+
+### Fixed
+
+- Send each queued notification once when several processes handle the queue at the same time, such as WP-Cron and a REST cron job. Each process used to send every waiting notification.
+- Keep notifications and retries that are added to the queue while another process is sending. They were overwritten when that process finished.
+- Stop data saved before the plugin was renamed from coming back after it is cleared. A pending notification from that time was sent again on every queue run, and the old ignore list returned after the last plugin was removed from it.
+
 ## [1.10.2] - 2026-12-22
 
 ### Changed

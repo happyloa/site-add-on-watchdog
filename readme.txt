@@ -4,7 +4,7 @@ Tags: security, plugins, monitoring, notifications
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.10.2
+Stable tag: 1.10.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,6 +129,11 @@ The development repository is available on GitHub: https://github.com/happyloa/s
 
 == Changelog ==
 
+= 1.10.3 =
+* Send each queued notification once when several processes, such as WP-Cron and a REST cron job, handle the queue at the same time.
+* Keep notifications and retries that are added to the queue while another process is sending.
+* Stop pending notifications and ignored plugins saved before the plugin was renamed from coming back after they are cleared.
+
 = 1.10.2 =
 * Run daily and weekly scans when they are due. On sites with regular traffic, a due scan was moved to the next day or week before WP-Cron could start it.
 * Apply small changes to the daily or weekly scan time.
@@ -193,6 +198,9 @@ The development repository is available on GitHub: https://github.com/happyloa/s
 For earlier releases, see the full [GitHub changelog](https://github.com/happyloa/site-add-on-watchdog/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.10.3 =
+Fixes repeated and lost notifications when several processes handle the queue at the same time. If you update from 1.10.1 or earlier, daily and weekly scans now run on schedule, so administrators may start receiving alert emails; you can switch Email off under Settings.
 
 = 1.10.2 =
 Fixes daily and weekly scans that never ran on sites with regular traffic. Administrators may start receiving alert emails after this update; switch Email off under Settings if you do not want them.

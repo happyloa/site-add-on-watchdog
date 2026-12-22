@@ -1,6 +1,6 @@
 # Site Add-on Watchdog architecture
 
-Version 1.10.2 keeps the WordPress entry file deliberately small and puts each responsibility behind a focused class.
+Version 1.10.3 keeps the WordPress entry file deliberately small and puts each responsibility behind a focused class.
 
 ```text
 site-add-on-watchdog.php
@@ -15,6 +15,7 @@ site-add-on-watchdog.php
        -> Notifier
             -> Notifications/MessageFormatter
             -> NotificationQueue
+                 -> OptionLock
             -> SettingsRepository
                  -> NotificationValidator
 ```
@@ -28,6 +29,7 @@ site-add-on-watchdog.php
 - `Scanner` contains provider isolation and cached WordPress.org lookups. A plugin with no directory entry skips the version checks and still gets its WPScan lookup. A temporary lookup failure keeps that plugin's previous risk and does not abort the remaining scan.
 - `Plugin::schedule()` runs on every request, so it must stay cheap. It writes the cron status only when the status changes. It also runs while `wp-cron.php` loads, so it must leave a due event for WP-Cron to run.
 - `Notifier` creates delivery jobs, while `MessageFormatter` owns platform payload formats and `NotificationQueue` owns retry state.
+- WP-Cron, REST, WP-CLI, and admin requests can use the queue at the same time. Every change to it goes through `NotificationQueue::updateQueue()`, which holds `OptionLock` and reads and writes the database row directly. `get_option()` is not safe there, because another request can put an old value back in a shared object cache. A process claims one job before sending it, which hides the job from the others for 15 minutes, and sends without holding the lock. If the process dies, the job is sent again after that time.
 - Email uses the site's WordPress mail transport. Temporary `wp_mail_failed` listeners capture provider errors, and mail plugin exceptions are contained so other channels can continue. A successful return confirms acceptance for sending, not inbox delivery.
 - `AdminPage` handles permissions, nonces, redirects, and rendering. Sorting remains independently testable through `RiskSorter`, which also supplies the sort and search values the risk table script reads.
 
@@ -51,4 +53,5 @@ site-add-on-watchdog.php
 - `composer lint` runs the repository's PSR-12 PHPCS ruleset; the official Plugin Check action supplies WordPress-specific review checks.
 - GitHub Actions tests PHP 8.1 through 8.6 and runs the official WordPress Plugin Check action.
 - The packaged plugin is tested against a local Mailpit SMTP server, including recipients, HTML content, connection failures, queue retries, and mail plugin exceptions.
+- Several WP-CLI processes add to and send the same notification queue at once, and every job must be sent exactly once.
 - `scripts/build-release.ps1` creates the installable ZIP from an explicit allowlist, keeping tests, build tooling, repository artwork, and WordPress.org directory assets outside the plugin package.
