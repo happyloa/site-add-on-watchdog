@@ -29,6 +29,26 @@ class IgnoreListTest extends TestCase
         $this->assertSame(['plugin-two'], $repository->ignored());
     }
 
+    public function testAnEmptiedListDoesNotBringBackTheListFromBeforeTheRename(): void
+    {
+        $options = ['siteadwa_ignore' => ['plugin-one'], 'wp_watchdog_ignore' => ['plugin-one']];
+
+        Functions\when('get_option')->alias(static function (string $key, $default = false) use (&$options) {
+            return $options[$key] ?? $default;
+        });
+        Functions\when('sanitize_text_field')->alias(static fn ($value) => $value);
+        Functions\when('update_option')->alias(static function (string $key, $value) use (&$options) {
+            $options[$key] = $value;
+
+            return true;
+        });
+
+        $repository = new RiskRepository();
+        $repository->removeIgnore('plugin-one');
+
+        $this->assertSame([], $repository->ignored());
+    }
+
     public function testIgnoringHidesASavedRiskWithoutWaitingForAScan(): void
     {
         $options = [

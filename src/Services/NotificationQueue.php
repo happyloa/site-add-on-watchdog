@@ -13,6 +13,8 @@ class NotificationQueue
     private const QUEUE_OPTION  = self::PREFIX . '_notification_queue';
     private const FAILED_OPTION = self::PREFIX . '_failed_notification';
 
+    private const LOCK_OPTION = self::PREFIX . '_notification_queue_lock';
+
     private const LEGACY_QUEUE_OPTION  = 'wp_watchdog_notification_queue';
     private const LEGACY_FAILED_OPTION = 'wp_watchdog_failed_notification';
 
@@ -21,60 +23,67 @@ class NotificationQueue
     private const MAX_ATTEMPTS = 5;
 
     /**
+     * How long a job stays hidden from other processes while it is being sent.
+     * Longer than the slowest transport (PHPMailer can wait five minutes). A job
+     * whose process died is sent again after this time.
+     */
+    private const SENDING_TIME = 900;
+
+    private readonly OptionLock $lock;
+
+    public function __construct(?OptionLock $lock = null)
+    {
+        $this->lock = $lock ?? new OptionLock(self::LOCK_OPTION);
+    }
+
+    /**
      * @param array<int, array<string, mixed>> $jobs
      */
     public function enqueue(array $jobs): void
     {
-        $queue = $this->loadQueue();
-        $now   = time();
+        $now        = time();
+        $normalized = array_filter(array_map(
+            fn (array $job): ?array => $this->normalizeJob($job, $now),
+            $jobs
+        ));
 
-        foreach ($jobs as $job) {
-            $normalized = $this->normalizeJob($job, $now);
-            if ($normalized !== null) {
-                $queue[] = $normalized;
-            }
-        }
-
-        $this->persistQueue($queue);
+        $this->updateQueue(static fn (array $queue): array => array_merge($queue, $normalized));
     }
 
     /**
+     * Sends the due jobs one at a time. The lock is held only while a job is
+     * claimed or settled, never while it is being sent, so a slow destination
+     * does not block other requests.
+     *
      * @param callable(array): (bool|string) $sender
      *
      * @return array{processed:int,succeeded:int}
      */
     public function process(callable $sender): array
     {
-        $queue     = $this->loadQueue();
         $now       = time();
         $processed = 0;
         $succeeded = 0;
 
-        foreach ($queue as $index => $job) {
-            if ($job['next_attempt_at'] > $now) {
-                continue;
-            }
-
+        while (($job = $this->claimDueJob($now)) !== null) {
             $processed++;
             $result = $sender($job);
 
             if ($result === true) {
-                unset($queue[$index]);
+                $this->settleJob($job['id']);
                 $succeeded++;
                 continue;
             }
 
             $failedJob = $this->markFailedJob($job, $result, $now);
             if (! $failedJob['should_retry']) {
-                unset($queue[$index]);
+                $this->settleJob($job['id']);
                 $this->recordFailure($failedJob, $now);
                 continue;
             }
 
-            $queue[$index] = $failedJob;
+            $this->settleJob($job['id'], $failedJob);
         }
-
-        $this->persistQueue($queue);
 
         return [
             'processed' => $processed,
@@ -107,31 +116,34 @@ class NotificationQueue
 
     public function requeueLastFailed(): bool
     {
-        $failed = $this->getLastFailed();
-        if ($failed === null) {
-            return false;
-        }
+        $requeued = false;
 
-        $job = [
-            'channel'      => $failed['channel'],
-            'description'  => $failed['description'],
-            'payload'      => $failed['payload'],
-            'attempts'     => 0,
-            'next_attempt_at' => time(),
-        ];
+        $this->updateQueue(function (array $queue) use (&$requeued): array {
+            $failed = $this->getLastFailed();
+            if ($failed === null) {
+                return $queue;
+            }
 
-        $queue      = $this->loadQueue();
-        $normalized = $this->normalizeJob($job, time());
-        if ($normalized === null) {
-            return false;
-        }
+            $now = time();
+            $job = $this->normalizeJob([
+                'channel'         => $failed['channel'],
+                'description'     => $failed['description'],
+                'payload'         => $failed['payload'],
+                'attempts'        => 0,
+                'next_attempt_at' => $now,
+            ], $now);
+            // Only one request can delete the row, so a double click queues the job once.
+            if ($job === null || ! delete_option(self::FAILED_OPTION)) {
+                return $queue;
+            }
 
-        $queue[] = $normalized;
+            $requeued = true;
+            $queue[]  = $job;
 
-        $this->persistQueue($queue);
-        delete_option(self::FAILED_OPTION);
+            return $queue;
+        });
 
-        return true;
+        return $requeued;
     }
 
     /**
@@ -160,11 +172,132 @@ class NotificationQueue
     }
 
     /**
+     * Takes the next due job and hides it from other processes while it is sent.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function claimDueJob(int $now): ?array
+    {
+        $claimed = null;
+
+        $this->updateQueue(static function (array $queue) use ($now, &$claimed): array {
+            foreach ($queue as $index => $job) {
+                if ($job['next_attempt_at'] > $now) {
+                    continue;
+                }
+
+                $claimed = $job;
+                $queue[$index]['next_attempt_at'] = time() + self::SENDING_TIME;
+                break;
+            }
+
+            return $queue;
+        }, true);
+
+        return $claimed;
+    }
+
+    /**
+     * Removes a finished job, or stores its next attempt.
+     *
+     * @param array<string, mixed>|null $retry
+     */
+    private function settleJob(string $id, ?array $retry = null): void
+    {
+        $this->updateQueue(static function (array $queue) use ($id, $retry): array {
+            foreach ($queue as $index => $job) {
+                if ($job['id'] !== $id) {
+                    continue;
+                }
+
+                if ($retry === null) {
+                    unset($queue[$index]);
+                } else {
+                    $queue[$index] = $retry;
+                }
+                break;
+            }
+
+            return $queue;
+        });
+    }
+
+    /**
+     * Applies one change to the current queue. Without the lock, claiming a job
+     * is skipped until the next run because it could send twice. Other changes
+     * still go ahead: a possible clash is better than a lost alert.
+     *
+     * Reads and writes the row directly. With a shared object cache, a request
+     * that only reads the queue can put an old value back in the cache, and
+     * get_option() would return it here even though this process has the lock.
+     *
+     * @param callable(array<int, array<string, mixed>>): array<int, array<string, mixed>> $change
+     */
+    private function updateQueue(callable $change, bool $requireLock = false): void
+    {
+        $token = $this->lock->acquire();
+        if ($token === null && $requireLock) {
+            return;
+        }
+
+        try {
+            $stored = $this->readQueueRow();
+            $queue  = $change($stored === null
+                ? $this->loadQueue()
+                : $this->normalizeQueue(maybe_unserialize($stored)));
+            $value  = maybe_serialize(array_values($queue));
+            if ($value !== $stored) {
+                $this->writeQueueRow($value);
+            }
+
+            wp_cache_delete(self::QUEUE_OPTION, 'options');
+            wp_cache_delete('notoptions', 'options');
+        } finally {
+            if ($token !== null) {
+                $this->lock->release($token);
+            }
+        }
+    }
+
+    private function readQueueRow(): ?string
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The option cache can hold an old queue.
+        return $wpdb->get_var($wpdb->prepare(
+            "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s",
+            self::QUEUE_OPTION
+        ));
+    }
+
+    private function writeQueueRow(string $value): void
+    {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- The option cache can hold an old queue.
+        $wpdb->query($wpdb->prepare(
+            "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')
+            ON DUPLICATE KEY UPDATE option_value = VALUES(option_value)",
+            self::QUEUE_OPTION,
+            $value
+        ));
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     private function loadQueue(): array
     {
-        $stored = $this->getOptionWithLegacy(self::QUEUE_OPTION, self::LEGACY_QUEUE_OPTION, []);
+        return $this->normalizeQueue(
+            $this->getOptionWithLegacy(self::QUEUE_OPTION, self::LEGACY_QUEUE_OPTION, [])
+        );
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function normalizeQueue(mixed $stored): array
+    {
         if (! is_array($stored)) {
             return [];
         }
@@ -251,11 +384,6 @@ class NotificationQueue
         }
 
         update_option(self::FAILED_OPTION, $payload, false);
-    }
-
-    private function persistQueue(array $queue): void
-    {
-        update_option(self::QUEUE_OPTION, array_values($queue), false);
     }
 
     private function calculateDelay(int $attempts): int

@@ -18,6 +18,7 @@ defined('WP_UNINSTALL_PLUGIN') || exit;
             'ignore',
             'risk_history',
             'notification_queue',
+            'notification_queue_lock',
             'failed_notification',
             'cron_status',
             'update_check_scan_at',
