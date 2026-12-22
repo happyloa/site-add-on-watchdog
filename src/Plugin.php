@@ -111,10 +111,14 @@ class Plugin
 
         $this->recordCronStatus($this->isCronDisabled(), false);
 
+        // This method also runs while wp-cron.php loads. Moving a due event to
+        // its next occurrence would cancel the scan WP-Cron is about to start.
+        $isDue = $timestamp !== false && (int) $timestamp <= time();
+
         if (
             $timestamp
             && $currentSchedule === $frequency
-            && ! $this->scheduleNeedsRealignment((int) $timestamp, $nextRunAt, $interval)
+            && ($isDue || ! $this->scheduleNeedsRealignment((int) $timestamp, $nextRunAt))
         ) {
             return;
         }
@@ -514,15 +518,12 @@ class Plugin
         return min(300, max(60, (int) floor($interval / 6)));
     }
 
-    private function scheduleNeedsRealignment(int $scheduledAt, int $desiredAt, int $interval): bool
+    /**
+     * Scan times are set to the minute, so a one-minute difference is a change.
+     */
+    private function scheduleNeedsRealignment(int $scheduledAt, int $desiredAt): bool
     {
-        if ($interval <= 0) {
-            return false;
-        }
-
-        $tolerance = max(60, (int) floor($interval * 0.05));
-
-        return abs($scheduledAt - $desiredAt) > $tolerance;
+        return abs($scheduledAt - $desiredAt) >= 60;
     }
 
     private function nextRunTimestamp(string $frequency, array $settings): int

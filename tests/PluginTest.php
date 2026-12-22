@@ -672,6 +672,68 @@ class PluginTest extends TestCase
     }
 
     /**
+     * schedule() also runs while wp-cron.php loads. Moving a due event there
+     * would cancel the scan WP-Cron is about to start.
+     *
+     * @dataProvider recurringFrequencyProvider
+     */
+    public function testScheduleLeavesADueScanForWpCron(string $frequency): void
+    {
+        $this->stubScanEvent(time() - 60, $frequency);
+        expect('wp_schedule_event')->never();
+        expect('wp_schedule_single_event')->never();
+
+        $this->createPluginWithFrequency($frequency)->schedule();
+
+        self::assertNotFalse(wp_next_scheduled('siteadwa_scheduled_scan'));
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public function recurringFrequencyProvider(): array
+    {
+        return [
+            'daily'  => ['daily'],
+            'weekly' => ['weekly'],
+        ];
+    }
+
+    public function testScheduleKeepsAnEventThatMatchesTheSettings(): void
+    {
+        $this->stubScanEvent($this->nextUtcTimestamp('08:00'), 'daily');
+        expect('wp_schedule_event')->never();
+
+        $this->createPluginWithFrequency('daily', ['daily_time' => '08:00'])->schedule();
+
+        self::assertNotFalse(wp_next_scheduled('siteadwa_scheduled_scan'));
+    }
+
+    /**
+     * @dataProvider changedScanTimeProvider
+     */
+    public function testScheduleAppliesASmallTimeChange(string $newTime): void
+    {
+        $this->stubScanEvent($this->nextUtcTimestamp('08:00'), 'daily');
+        expect('wp_schedule_event')
+            ->once()
+            ->with($this->nextUtcTimestamp($newTime), 'daily', 'siteadwa_scheduled_scan');
+
+        $this->createPluginWithFrequency('daily', ['daily_time' => $newTime])->schedule();
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public function changedScanTimeProvider(): array
+    {
+        return [
+            'one minute later' => ['08:01'],
+            'one hour later'   => ['09:00'],
+        ];
+    }
+
+    /**
      * @dataProvider cronDiagnosticsProvider
      */
     public function testCronNoticeOnlyAppearsOnceScansAreOverdue(array $status, string $expected): void
@@ -742,11 +804,55 @@ class PluginTest extends TestCase
         expect('wp_schedule_single_event')->never();
     }
 
-    private function createPluginWithFrequency(string $frequency): Plugin
+    /**
+     * A recurring scan event, with the queue processor already scheduled.
+     */
+    private function stubScanEvent(int $scheduledAt, string $schedule): void
+    {
+        $events = [
+            'siteadwa_scheduled_scan'     => $scheduledAt,
+            'siteadwa_notification_queue' => time() + 100,
+        ];
+
+        when('wp_timezone')->justReturn(new \DateTimeZone('UTC'));
+        when('update_option')->justReturn(true);
+        when('get_option')->alias(static fn (string $name, $default = false) => $default);
+        when('wp_get_schedules')->justReturn([
+            'daily'  => ['interval' => 86_400],
+            'weekly' => ['interval' => 604_800],
+        ]);
+        when('wp_next_scheduled')->alias(
+            static function (string $hook) use (&$events) {
+                return $events[$hook] ?? false;
+            }
+        );
+        when('wp_get_schedule')->alias(
+            static fn (string $hook) => $hook === 'siteadwa_scheduled_scan' ? $schedule : 'siteadwa_notification_queue'
+        );
+        when('wp_unschedule_event')->alias(
+            static function (int $timestamp, string $hook) use (&$events): bool {
+                unset($events[$hook]);
+
+                return true;
+            }
+        );
+    }
+
+    private function nextUtcTimestamp(string $time): int
+    {
+        $timestamp = (int) strtotime('today ' . $time . ' UTC');
+
+        return $timestamp > time() ? $timestamp : $timestamp + 86_400;
+    }
+
+    /**
+     * @param array<string, mixed> $notifications
+     */
+    private function createPluginWithFrequency(string $frequency, array $notifications = []): Plugin
     {
         $settingsRepository = $this->createMock(SettingsRepository::class);
         $settingsRepository->method('get')->willReturn([
-            'notifications' => ['frequency' => $frequency],
+            'notifications' => ['frequency' => $frequency] + $notifications,
         ]);
 
         return new Plugin(
