@@ -75,6 +75,7 @@ class WPScanClientTest extends TestCase
                     $slug => [
                         'vulnerabilities' => [
                             [
+                                'id'       => 'a1b2c3',
                                 'title'    => 'Still Active',
                                 'fixed_in' => '5.8.2',
                             ],
@@ -90,7 +91,7 @@ class WPScanClientTest extends TestCase
                                 'title'    => 'No Known Fix',
                                 'fixed_in' => null,
                                 'references' => [
-                                    'cve' => ['CVE-2026-0001'],
+                                    'cve' => ['2026-0001'],
                                 ],
                                 'cvss' => [
                                     'score' => '9.8',
@@ -112,6 +113,7 @@ class WPScanClientTest extends TestCase
                 self::assertSame($cacheKey, $key);
                 self::assertSame([
                     [
+                        'id'         => 'a1b2c3',
                         'title'      => 'Still Active',
                         'references' => [],
                         'fixed_in'   => '5.8.2',
@@ -120,9 +122,10 @@ class WPScanClientTest extends TestCase
                         'discovered' => null,
                     ],
                     [
+                        'id'         => null,
                         'title'      => 'No Known Fix',
                         'references' => [
-                            'cve' => ['CVE-2026-0001'],
+                            'cve' => ['2026-0001'],
                         ],
                         'fixed_in'   => null,
                         'cve'        => 'CVE-2026-0001',
@@ -256,11 +259,31 @@ class WPScanClientTest extends TestCase
                 429,
                 'WPScan API rate limited; queries are paused temporarily.',
             ],
+            'rejected key' => [
+                403,
+                'WPScan did not accept the API key. Check the key under Settings.',
+            ],
+            'missing authorization' => [
+                401,
+                'WPScan did not accept the API key. Check the key under Settings.',
+            ],
             'server error' => [
                 503,
                 'WPScan API is temporarily unavailable; queries are paused.',
             ],
         ];
+    }
+
+    public function testUnknownPluginIsCachedAsHavingNoVulnerabilities(): void
+    {
+        when('get_transient')->justReturn(false);
+        expect('wp_remote_get')->once()->andReturn(['response' => ['code' => 404], 'body' => '{}']);
+        expect('set_transient')->once()->with($this->cacheKey('premium', '1.0'), [], 12 * HOUR_IN_SECONDS);
+
+        $client = new WPScanClient('key');
+
+        self::assertSame([], $client->fetchVulnerabilities('premium', '1.0'));
+        self::assertFalse($client->lastLookupFailed());
     }
 
     public function testDoesNotQueryWithoutAnInstalledVersion(): void

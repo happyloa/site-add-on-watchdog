@@ -24,8 +24,9 @@
       ? pagination.querySelector('[data-action="next"]')
       : null;
     const headers = Array.from(
-      tableWrapper.querySelectorAll("[data-sort-key]"),
+      tableWrapper.querySelectorAll("thead [data-sort-key]"),
     );
+    const noResultsEl = tableWrapper.querySelector("[data-no-results]");
     const searchInput = tableWrapper.querySelector("[data-risk-search]");
     const sortSelect = tableWrapper.querySelector("[data-risk-sort]");
     const orderSelect = tableWrapper.querySelector("[data-risk-order]");
@@ -38,17 +39,12 @@
       filterQuery: searchInput ? searchInput.value.trim() : "",
     };
 
-    const initialHeader = headers.find((header) =>
-      header.hasAttribute("data-sort-initial"),
-    );
-    if (initialHeader) {
-      state.sortKey = initialHeader.getAttribute("data-sort-key");
-      state.sortOrder =
-        initialHeader.getAttribute("data-sort-default") || "asc";
-    }
-
     const VERSION_SORT_KEYS = new Set(["sortLocal", "sortRemote"]);
-    const NUMERIC_SORT_KEYS = new Set(["sortRiskCount", "sortVersionGap"]);
+    const NUMERIC_SORT_KEYS = new Set([
+      "sortPriority",
+      "sortRiskCount",
+      "sortVersionGap",
+    ]);
     const NUMERIC_TOKEN_PATTERN = /^\d+$/;
 
     if (sortSelect) {
@@ -61,56 +57,12 @@
       }
     }
 
-    function getSortValue(row, key, options = {}) {
-      const { raw = false } = options;
-
-      if (NUMERIC_SORT_KEYS.has(key)) {
-        const datasetKey = key.replace(/-([a-z])/g, (_, char) =>
-          char.toUpperCase(),
-        );
-        const value = row.dataset[datasetKey];
-        const parsed = value ? Number.parseFloat(value) : 0;
-        return Number.isFinite(parsed) ? parsed : 0;
-      }
-
-      if (VERSION_SORT_KEYS.has(key)) {
-        const columnKey = key === "sortLocal" ? "local" : "remote";
-        const text = (
-          row.querySelector(`[data-column="${columnKey}"]`)?.textContent || ""
-        ).trim();
-        if (!text) {
-          return raw ? "" : null;
-        }
-        if (text.toLowerCase() === "n/a") {
-          return raw ? "N/A" : null;
-        }
-        return raw ? text : text.toLowerCase();
-      }
-
-      const datasetKey = key.replace(/-([a-z])/g, (_, char) =>
-        char.toUpperCase(),
-      );
-      const value = row.dataset[datasetKey];
-      if (value !== undefined) {
-        return raw ? value : value.toLowerCase();
-      }
-      const fallback = (
-        row.querySelector(`[data-column="${key}"]`)?.textContent || ""
-      ).trim();
-      return raw ? fallback : fallback.toLowerCase();
+    function getSortValue(row, key) {
+      return row.dataset[key] || "";
     }
 
     function parseVersionForSort(value) {
-      if (typeof value !== "string") {
-        return { tokens: [], isMissing: true };
-      }
-
-      const trimmed = value.trim();
-      if (!trimmed || trimmed.toLowerCase() === "n/a") {
-        return { tokens: [], isMissing: true };
-      }
-
-      const tokens = trimmed.match(/[0-9]+|[a-zA-Z]+/g) || [];
+      const tokens = value.match(/[0-9]+|[a-zA-Z]+/g) || [];
       return { tokens, isMissing: tokens.length === 0 };
     }
 
@@ -183,18 +135,12 @@
 
     function updateSortIndicators() {
       headers.forEach((header) => {
-        const sortKey = header.getAttribute("data-sort-key");
-        if (!sortKey) {
-          return;
-        }
-        if (sortKey === state.sortKey) {
-          header.setAttribute(
-            "aria-sort",
-            state.sortOrder === "asc" ? "ascending" : "descending",
-          );
-        } else {
-          header.setAttribute("aria-sort", "none");
-        }
+        const isActive = header.dataset.sortKey === state.sortKey;
+        const direction =
+          state.sortOrder === "asc" ? "ascending" : "descending";
+        header
+          .closest("th")
+          .setAttribute("aria-sort", isActive ? direction : "none");
       });
     }
 
@@ -211,15 +157,20 @@
         row.style.display = "none";
       });
 
+      if (pagination) {
+        pagination.hidden = totalPages < 2;
+      }
+
+      if (noResultsEl) {
+        noResultsEl.textContent =
+          rows.length === 0 ? i18n.noResults || "No results." : "";
+      }
+
       if (statusEl) {
-        if (rows.length === 0) {
-          statusEl.textContent = i18n.noResults || "No results.";
-        } else {
-          const template = i18n.pageStatus || "Page %1$d of %2$d";
-          statusEl.textContent = template
-            .replace("%1$d", String(state.page))
-            .replace("%2$d", String(totalPages));
-        }
+        const template = i18n.pageStatus || "Page %1$d of %2$d";
+        statusEl.textContent = template
+          .replace("%1$d", String(state.page))
+          .replace("%2$d", String(totalPages));
       }
 
       if (prevBtn) {
@@ -246,15 +197,15 @@
         let comparison = 0;
 
         if (NUMERIC_SORT_KEYS.has(state.sortKey)) {
-          const aValue = getSortValue(a, state.sortKey);
-          const bValue = getSortValue(b, state.sortKey);
-          comparison = aValue - bValue;
+          comparison =
+            Number(getSortValue(a, state.sortKey)) -
+            Number(getSortValue(b, state.sortKey));
         } else if (isVersionSort) {
           const aVersion = parseVersionForSort(
-            getSortValue(a, state.sortKey, { raw: true }),
+            getSortValue(a, state.sortKey),
           );
           const bVersion = parseVersionForSort(
-            getSortValue(b, state.sortKey, { raw: true }),
+            getSortValue(b, state.sortKey),
           );
           comparison = compareVersionTokens(aVersion, bVersion);
         } else {
@@ -332,8 +283,6 @@
         state.page = 1;
         applyPagination();
       });
-
-      header.setAttribute("aria-sort", "none");
     });
 
     if (searchInput) {
@@ -350,9 +299,7 @@
           return;
         }
         state.sortKey = option.dataset.sortKey;
-        state.sortOrder = orderSelect
-          ? orderSelect.value
-          : option.dataset.sortDefault || "asc";
+        state.sortOrder = option.dataset.sortDefault || "asc";
         applySort();
         updateSortIndicators();
         syncSortControls();

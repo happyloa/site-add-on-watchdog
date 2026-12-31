@@ -596,6 +596,54 @@ class PluginTest extends TestCase
         $plugin = new Plugin($scanner, $riskRepository, $settingsRepository, $notifier);
 
         self::assertFalse($plugin->runScan());
+        self::assertTrue($plugin->lastScanFailed());
+    }
+
+    public function testRestRequestReportsAFailedScan(): void
+    {
+        $scanner = $this->createMock(Scanner::class);
+        $scanner->method('scan')->willThrowException(new RuntimeException('Provider unavailable'));
+        $notifier = $this->createMock(Notifier::class);
+        $notifier->expects(self::once())->method('processQueue')->willReturn(['processed' => 0, 'succeeded' => 0]);
+        when('__')->alias(static fn ($message) => $message);
+        when('set_transient')->justReturn(true);
+
+        $plugin   = new Plugin(
+            $scanner,
+            $this->createMock(RiskRepository::class),
+            $this->createMock(SettingsRepository::class),
+            $notifier
+        );
+        $response = $plugin->handleRestCronRequest(new WP_REST_Request());
+
+        self::assertInstanceOf(WP_Error::class, $response);
+        self::assertSame('watchdog_scan_failed', $response->get_error_code());
+        self::assertSame(500, $response->get_error_data()['status']);
+    }
+
+    public function testReportStaysUnsentWhenNoChannelIsReady(): void
+    {
+        $risk    = new Risk('example', 'Example Plugin', '1.0.0', '1.1.0', ['Outdated plugin version']);
+        $scanner = $this->createMock(Scanner::class);
+        $scanner->method('scan')->willReturn([$risk]);
+        $riskRepository = $this->createMock(RiskRepository::class);
+        $riskRepository->method('all')->willReturn([$risk]);
+        $settingsRepository = $this->createMock(SettingsRepository::class);
+        $settingsRepository->method('get')->willReturn([
+            'notifications'     => ['frequency' => 'daily'],
+            'last_notification' => '',
+        ]);
+        $settingsRepository->expects(self::never())->method('saveNotificationHash');
+        $settingsRepository->expects(self::never())->method('saveManualNotificationTime');
+        $notifier = $this->createMock(Notifier::class);
+        $notifier->expects(self::exactly(2))->method('notify')->willReturn('no_channel');
+        when('wp_json_encode')->alias(static fn ($data) => json_encode($data, JSON_THROW_ON_ERROR));
+        when('wp_cache_delete')->justReturn(true);
+
+        $plugin = new Plugin($scanner, $riskRepository, $settingsRepository, $notifier);
+
+        self::assertFalse($plugin->runScan());
+        self::assertSame('no_channel', $plugin->sendNotifications(true));
     }
 
     /**

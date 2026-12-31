@@ -10,6 +10,14 @@ use Watchdog\Version;
  */
 final class MessageFormatter
 {
+    /** Slack rejects a message with more than 50 blocks or a longer section. */
+    private const SLACK_MAX_RISKS = 35;
+    private const SLACK_SECTION_LIMIT = 3000;
+
+    /** Teams rejects messages over about 28 KB. */
+    private const TEAMS_MAX_RISKS = 20;
+    private const TEAMS_TEXT_LIMIT = 900;
+
     /**
      * @param Risk[] $risks
      */
@@ -48,8 +56,8 @@ final class MessageFormatter
                 __('Available version: %s', 'site-add-on-watchdog'),
                 $risk->remoteVersion ?? __('N/A', 'site-add-on-watchdog')
             );
-            foreach ($risk->reasons as $reason) {
-                $lines[] = '- ' . $reason;
+            foreach (array_merge($risk->reasons, $this->vulnerabilityLines($risk)) as $line) {
+                $lines[] = '- ' . $line;
             }
             $lines[] = '';
         }
@@ -98,13 +106,21 @@ final class MessageFormatter
             $blocks[] = ['type' => 'divider'];
         }
 
-        foreach (array_slice($risks, 0, 35) as $risk) {
+        foreach (array_slice($risks, 0, self::SLACK_MAX_RISKS) as $risk) {
             $blocks[] = [
                 'type' => 'section',
                 'text' => [
                     'type' => 'mrkdwn',
                     'text' => $this->slackRiskSection($risk),
                 ],
+            ];
+        }
+
+        $omitted = $this->omittedText(count($risks) - self::SLACK_MAX_RISKS);
+        if ($omitted !== '') {
+            $blocks[] = [
+                'type' => 'section',
+                'text' => ['type' => 'mrkdwn', 'text' => $omitted],
             ];
         }
 
@@ -147,7 +163,7 @@ final class MessageFormatter
         ];
 
         return [
-            'text' => $this->truncate($plainTextReport, 3000),
+            'text' => $this->truncateSlack($this->escapeSlack($plainTextReport)),
             'blocks' => $blocks,
             'attachments' => [
                 [
@@ -171,68 +187,101 @@ final class MessageFormatter
     }
 
     /**
+     * Builds an Adaptive Card. Teams Workflows webhooks do not show the buttons
+     * of the older MessageCard format.
+     *
      * @param Risk[] $risks
      * @return array<string, mixed>
      */
-    public function teams(array $risks, string $plainTextReport, bool $isTest = false): array
+    public function teams(array $risks, bool $isTest = false): array
     {
-        $hasRisks   = $risks !== [];
-        $adminUrl   = admin_url('admin.php?page=site-add-on-watchdog');
-        $updateUrl  = admin_url('update-core.php');
-        $riskBlocks = [];
-        $introText  = __(
-            'Review the cards below for plugin, version, and vulnerability details.',
-            'site-add-on-watchdog'
-        );
-        $noRiskText = __('Everything looks good after the latest scan.', 'site-add-on-watchdog');
+        $title = $isTest
+            ? __('Site Add-on Watchdog Test', 'site-add-on-watchdog')
+            : __('Site Add-on Watchdog Risk Alert', 'site-add-on-watchdog');
+        if ($isTest) {
+            $intro = $this->plainText([], true);
+        } elseif ($risks === []) {
+            $intro = __('No plugin risks detected on your site at this time.', 'site-add-on-watchdog');
+        } else {
+            $intro = __('Potential plugin risks detected on your site:', 'site-add-on-watchdog');
+        }
 
-        foreach (array_slice($risks, 0, 20) as $risk) {
-            $riskBlocks[] = [
-                'activityTitle' => $risk->pluginName,
-                'facts' => $this->teamsRiskFacts($risk),
-                'markdown' => true,
+        $body = [
+            $this->teamsText($title, ['size' => 'Large', 'weight' => 'Bolder']),
+            $this->teamsText($intro),
+        ];
+
+        foreach (array_slice($risks, 0, self::TEAMS_MAX_RISKS) as $risk) {
+            $details = array_map(
+                static fn (string $line): string => '- ' . $line,
+                array_merge($risk->reasons, $this->vulnerabilityLines($risk))
+            );
+
+            $body[] = [
+                'type' => 'Container',
+                'separator' => true,
+                'spacing' => 'Medium',
+                'items' => [
+                    $this->teamsText($risk->pluginName, ['weight' => 'Bolder']),
+                    [
+                        'type' => 'FactSet',
+                        'facts' => [
+                            [
+                                'title' => __('Current version', 'site-add-on-watchdog'),
+                                'value' => $risk->localVersion,
+                            ],
+                            [
+                                'title' => __('Directory version', 'site-add-on-watchdog'),
+                                'value' => $risk->remoteVersion ?? __('N/A', 'site-add-on-watchdog'),
+                            ],
+                        ],
+                    ],
+                    $this->teamsText($this->truncate(implode("\n", $details), self::TEAMS_TEXT_LIMIT)),
+                ],
             ];
         }
 
-        $sections = [
-            [
-                'activityTitle' => $isTest ? $plainTextReport : ($hasRisks
-                    ? __('Potential plugin risks detected on your site:', 'site-add-on-watchdog')
-                    : __('No plugin risks detected on your site at this time.', 'site-add-on-watchdog')),
-                'markdown' => true,
-                'text' => $isTest ? '' : ($hasRisks ? $introText : $noRiskText),
-            ],
-        ];
-
-        if ($hasRisks) {
-            $sections = array_merge($sections, $riskBlocks);
+        $omitted = $this->omittedText(count($risks) - self::TEAMS_MAX_RISKS);
+        if ($omitted !== '') {
+            $body[] = $this->teamsText($omitted);
         }
 
         return [
-            '@type' => 'MessageCard',
-            '@context' => 'https://schema.org/extensions',
-            'text' => $this->truncate($plainTextReport, 4000),
-            'summary' => $isTest
-                ? __('Site Add-on Watchdog Test', 'site-add-on-watchdog')
-                : __('Site Add-on Watchdog Risk Alert', 'site-add-on-watchdog'),
-            'themeColor' => '2271B1',
-            'title' => $isTest
-                ? __('Site Add-on Watchdog Test', 'site-add-on-watchdog')
-                : __('Site Add-on Watchdog Risk Alert', 'site-add-on-watchdog'),
-            'sections' => $sections,
-            'potentialAction' => [
+            'type' => 'message',
+            'attachments' => [
                 [
-                    '@type' => 'OpenUri',
-                    'name' => __('Review updates', 'site-add-on-watchdog'),
-                    'targets' => [['os' => 'default', 'uri' => $updateUrl]],
-                ],
-                [
-                    '@type' => 'OpenUri',
-                    'name' => __('Open Watchdog dashboard', 'site-add-on-watchdog'),
-                    'targets' => [['os' => 'default', 'uri' => $adminUrl]],
+                    'contentType' => 'application/vnd.microsoft.card.adaptive',
+                    'contentUrl' => null,
+                    'content' => [
+                        '$schema' => 'http://adaptivecards.io/schemas/adaptive-card.json',
+                        'type' => 'AdaptiveCard',
+                        'version' => '1.2',
+                        'body' => $body,
+                        'actions' => [
+                            [
+                                'type' => 'Action.OpenUrl',
+                                'title' => __('Review updates', 'site-add-on-watchdog'),
+                                'url' => admin_url('update-core.php'),
+                            ],
+                            [
+                                'type' => 'Action.OpenUrl',
+                                'title' => __('Open Watchdog dashboard', 'site-add-on-watchdog'),
+                                'url' => admin_url('admin.php?page=site-add-on-watchdog'),
+                            ],
+                        ],
+                    ],
                 ],
             ],
         ];
+    }
+
+    /**
+     * @param array<string, string> $style
+     * @return array<string, mixed>
+     */
+    private function teamsText(string $text, array $style = []): array
+    {
+        return ['type' => 'TextBlock', 'text' => $text, 'wrap' => true] + $style;
     }
 
     /**
@@ -377,7 +426,7 @@ final class MessageFormatter
             esc_html__('Potential plugin risks detected on your site', 'site-add-on-watchdog'),
             $cards,
             esc_html__(
-                'These plugins need security or maintenance updates. Update them as soon as possible.',
+                'Update these plugins as soon as possible, and replace any that WordPress.org has closed.',
                 'site-add-on-watchdog'
             ),
             $updateUrl,
@@ -390,46 +439,52 @@ final class MessageFormatter
     private function slackRiskSection(Risk $risk): string
     {
         $lines = [
-            sprintf('*%s*', $risk->pluginName),
+            sprintf('*%s*', $this->escapeSlack($risk->pluginName)),
             sprintf(
                 '• %s %s',
                 __('Current version', 'site-add-on-watchdog'),
-                $risk->localVersion ?? __('Unknown', 'site-add-on-watchdog')
+                $this->escapeSlack($risk->localVersion)
             ),
             sprintf(
                 '• %s %s',
                 __('Directory version', 'site-add-on-watchdog'),
-                $risk->remoteVersion ?? __('N/A', 'site-add-on-watchdog')
+                $this->escapeSlack($risk->remoteVersion ?? __('N/A', 'site-add-on-watchdog'))
             ),
         ];
 
         foreach ($risk->reasons as $reason) {
-            $lines[] = '• ' . $reason;
+            $lines[] = '• ' . $this->escapeSlack($reason);
         }
 
         foreach ($this->vulnerabilities($risk) as $vulnerability) {
-            $summary = [];
-            if (! empty($vulnerability['severity_label'])) {
-                $summary[] = $this->slackSeverity(
-                    (string) ($vulnerability['severity'] ?? ''),
-                    (string) $vulnerability['severity_label']
-                );
-            }
-            foreach (['title', 'cve'] as $field) {
-                if (! empty($vulnerability[$field])) {
-                    $summary[] = (string) $vulnerability[$field];
-                }
-            }
-            if (! empty($vulnerability['fixed_in'])) {
-                /* translators: %s: plugin version number. */
-                $summary[] = sprintf(__('Fixed in %s', 'site-add-on-watchdog'), $vulnerability['fixed_in']);
-            }
-            if ($summary !== []) {
-                $lines[] = '• ' . implode(' - ', $summary);
+            $severity = empty($vulnerability['severity_label']) ? '' : $this->slackSeverity(
+                (string) ($vulnerability['severity'] ?? ''),
+                (string) $vulnerability['severity_label']
+            );
+            $line = $this->vulnerabilityLine($vulnerability, $severity);
+            if ($line !== '') {
+                $lines[] = '• ' . $this->escapeSlack($line);
             }
         }
 
-        return implode("\n", $lines);
+        return $this->truncateSlack(implode("\n", $lines));
+    }
+
+    /**
+     * Slack reads these characters as markup. Vulnerability titles often hold
+     * one, for example "Example Plugin < 2.1 - Stored XSS".
+     */
+    private function escapeSlack(string $text): string
+    {
+        return str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $text);
+    }
+
+    /**
+     * Shortens escaped text without leaving half of an escape sequence at the end.
+     */
+    private function truncateSlack(string $text): string
+    {
+        return preg_replace('/&[a-z]{0,3}…$/u', '…', $this->truncate($text, self::SLACK_SECTION_LIMIT)) ?? '';
     }
 
     private function slackSeverity(string $severity, string $label): string
@@ -445,56 +500,52 @@ final class MessageFormatter
     }
 
     /**
-     * @return array<int, array{name:string, value:string}>
+     * @return string[]
      */
-    private function teamsRiskFacts(Risk $risk): array
+    private function vulnerabilityLines(Risk $risk): array
     {
-        $facts = [
-            [
-                'name' => __('Current version', 'site-add-on-watchdog'),
-                'value' => (string) ($risk->localVersion ?? __('Unknown', 'site-add-on-watchdog')),
-            ],
-            [
-                'name' => __('Directory version', 'site-add-on-watchdog'),
-                'value' => (string) ($risk->remoteVersion ?? __('N/A', 'site-add-on-watchdog')),
-            ],
-        ];
+        return array_values(array_filter(array_map(
+            fn (array $vulnerability): string => $this->vulnerabilityLine(
+                $vulnerability,
+                empty($vulnerability['severity_label']) ? '' : '[' . $vulnerability['severity_label'] . ']'
+            ),
+            $this->vulnerabilities($risk)
+        )));
+    }
 
-        if ($risk->reasons !== []) {
-            $facts[] = [
-                'name' => __('Reasons', 'site-add-on-watchdog'),
-                'value' => implode("\n", $risk->reasons),
-            ];
+    /**
+     * @param array<string, mixed> $vulnerability
+     */
+    private function vulnerabilityLine(array $vulnerability, string $severity): string
+    {
+        $parts = [$severity];
+        foreach (['title', 'cve'] as $field) {
+            $parts[] = (string) ($vulnerability[$field] ?? '');
+        }
+        if (! empty($vulnerability['fixed_in'])) {
+            /* translators: %s: plugin version number. */
+            $parts[] = sprintf(__('Fixed in %s', 'site-add-on-watchdog'), $vulnerability['fixed_in']);
         }
 
-        $labels = [];
-        foreach ($this->vulnerabilities($risk) as $vulnerability) {
-            $summary = [];
-            if (! empty($vulnerability['severity_label'])) {
-                $summary[] = '[' . $vulnerability['severity_label'] . ']';
-            }
-            foreach (['title', 'cve'] as $field) {
-                if (! empty($vulnerability[$field])) {
-                    $summary[] = (string) $vulnerability[$field];
-                }
-            }
-            if (! empty($vulnerability['fixed_in'])) {
-                /* translators: %s: plugin version number. */
-                $summary[] = sprintf(__('Fixed in %s', 'site-add-on-watchdog'), $vulnerability['fixed_in']);
-            }
-            if ($summary !== []) {
-                $labels[] = implode(' - ', $summary);
-            }
+        return implode(' - ', array_filter($parts, static fn (string $part): bool => $part !== ''));
+    }
+
+    private function omittedText(int $count): string
+    {
+        if ($count < 1) {
+            return '';
         }
 
-        if ($labels !== []) {
-            $facts[] = [
-                'name' => __('Vulnerabilities', 'site-add-on-watchdog'),
-                'value' => implode("\n", $labels),
-            ];
-        }
-
-        return $facts;
+        return sprintf(
+            /* translators: %s: number of plugins. */
+            _n(
+                '%s more plugin is listed on the Watchdog dashboard.',
+                '%s more plugins are listed on the Watchdog dashboard.',
+                $count,
+                'site-add-on-watchdog'
+            ),
+            number_format_i18n($count)
+        );
     }
 
     /**

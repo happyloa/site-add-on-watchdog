@@ -21,6 +21,8 @@ class AdminPage
         'failed_notification',
         'channel_test',
         'channel_test_status',
+        'ignored',
+        'unignored',
         '_wpnonce',
     ];
 
@@ -80,11 +82,46 @@ class AdminPage
     {
         $this->menuHook = add_menu_page(
             __('Site Add-on Watchdog', 'site-add-on-watchdog'),
-            __('Watchdog', 'site-add-on-watchdog'),
+            __('Watchdog', 'site-add-on-watchdog') . $this->menuBadge(),
             'manage_options',
             self::MENU_SLUG,
             [$this, 'render'],
             'dashicons-shield'
+        );
+    }
+
+    /**
+     * Counts only security problems. Routine updates already have a badge in WordPress.
+     */
+    private function menuBadge(): string
+    {
+        if (! current_user_can('manage_options')) {
+            return '';
+        }
+
+        $count = count(array_filter(
+            $this->riskRepository->all(),
+            fn (Risk $risk): bool => $this->riskSorter->level($risk) === RiskSorter::LEVEL_SECURITY
+        ));
+        if ($count === 0) {
+            return '';
+        }
+
+        return sprintf(
+            ' <span class="update-plugins count-%1$d"><span class="plugin-count" aria-hidden="true">%2$s</span>'
+            . '<span class="screen-reader-text">%3$s</span></span>',
+            $count,
+            esc_html(number_format_i18n($count)),
+            esc_html(sprintf(
+                /* translators: %s: number of plugins. */
+                _n(
+                    '%s plugin with a security risk',
+                    '%s plugins with a security risk',
+                    $count,
+                    'site-add-on-watchdog'
+                ),
+                number_format_i18n($count)
+            ))
         );
     }
 
@@ -95,6 +132,7 @@ class AdminPage
         }
 
         $this->enqueuePageAssets();
+        $this->plugin->dropResolvedRisks();
 
         $watchdogRisks     = $this->riskRepository->all();
         $watchdogIgnored   = $this->riskRepository->ignored();
@@ -110,27 +148,28 @@ class AdminPage
         $watchdogRiskSort = is_string($watchdogRiskSortParam) ? sanitize_key($watchdogRiskSortParam) : '';
         $watchdogRiskOrder = is_string($watchdogRiskOrderParam) ? sanitize_key($watchdogRiskOrderParam) : '';
         $watchdogRiskSearch = is_string($watchdogRiskSearchParam) ? sanitize_text_field($watchdogRiskSearchParam) : '';
-        $watchdogAllowedSorts = ['plugin', 'local', 'remote', 'reasons', 'risk_count', 'version_gap'];
+        $watchdogAllowedSorts = ['priority', 'plugin', 'local', 'remote', 'reasons', 'risk_count', 'version_gap'];
         if (! in_array($watchdogRiskSort, $watchdogAllowedSorts, true)) {
             $watchdogRiskSort = '';
         }
         if (! in_array($watchdogRiskOrder, ['asc', 'desc'], true)) {
             $watchdogRiskOrder = '';
         }
-        if ($watchdogRiskSort !== '') {
-            $watchdogRisks = $this->riskSorter->sort(
-                $watchdogRisks,
-                $watchdogRiskSort,
-                $watchdogRiskOrder !== '' ? $watchdogRiskOrder : 'asc'
-            );
+        $watchdogRiskSortSelection = $watchdogRiskSort !== '' ? $watchdogRiskSort : 'priority';
+        if ($watchdogRiskOrder === '') {
+            $watchdogRiskOrder = $watchdogRiskSortSelection === 'priority' ? 'desc' : 'asc';
         }
-        $watchdogRiskSortSelection = $watchdogRiskSort !== '' ? $watchdogRiskSort : 'plugin';
-        $watchdogRiskOrderSelection = $watchdogRiskOrder !== '' ? $watchdogRiskOrder : 'asc';
-        $watchdogRiskRows = $this->buildRiskRows($watchdogRisks);
-        $watchdogVulnerabilityCount = 0;
-        foreach ($watchdogRiskRows as $watchdogRiskRow) {
-            $watchdogVulnerabilityCount += count($watchdogRiskRow['vulnerabilities']);
-        }
+        $watchdogRiskOrderSelection = $watchdogRiskOrder;
+        $watchdogRiskRows = $this->buildRiskRows($this->riskSorter->sort(
+            $watchdogRisks,
+            $watchdogRiskSortSelection,
+            $watchdogRiskOrderSelection
+        ));
+        $watchdogSecurityCount = count(array_filter(
+            $watchdogRiskRows,
+            static fn (array $row): bool => $row['level'] === RiskSorter::LEVEL_SECURITY
+        ));
+        $watchdogPluginNames = $this->pluginNames();
 
         $watchdogSettingsError = get_transient(self::PREFIX . '_settings_error');
         if ($watchdogSettingsError !== false) {
@@ -197,6 +236,8 @@ class AdminPage
         if ($watchdogNoticeNonceValid && is_string($watchdogFailedNotificationParam)) {
             $watchdogFailedNotificationStatus = sanitize_key($watchdogFailedNotificationParam);
         }
+        $watchdogIgnoredNotice = $watchdogNoticeNonceValid ? $this->noticeSlug('ignored') : '';
+        $watchdogUnignoredNotice = $watchdogNoticeNonceValid ? $this->noticeSlug('unignored') : '';
         $watchdogChannelTest = '';
         $watchdogChannelTestStatus = '';
         $watchdogChannelTestParam = filter_input(INPUT_GET, 'channel_test', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
@@ -290,7 +331,7 @@ class AdminPage
             $this->riskRepository->addIgnore($slug);
         }
 
-        wp_safe_redirect($this->returnUrl());
+        $this->redirectWithNotice(['ignored' => $slug]);
         exit;
     }
 
@@ -304,7 +345,7 @@ class AdminPage
             $this->riskRepository->removeIgnore($slug);
         }
 
-        wp_safe_redirect($this->returnUrl());
+        $this->redirectWithNotice(['unignored' => $slug]);
         exit;
     }
 
@@ -436,7 +477,7 @@ class AdminPage
         wp_localize_script(self::PREFIX . '-admin-table', 'siteAddOnWatchdogTable', [
             /* translators: 1: current page number, 2: total number of pages. */
             'pageStatus' => __('Page %1$d of %2$d', 'site-add-on-watchdog'),
-            'noResults' => __('No risks match your search.', 'site-add-on-watchdog'),
+            'noResults' => __('No plugins match your search.', 'site-add-on-watchdog'),
             'copied' => __('Copied', 'site-add-on-watchdog'),
         ]);
 
@@ -486,7 +527,7 @@ class AdminPage
         header('Content-Disposition: attachment; filename="' . $filename . '"');
 
         $rows = [
-            ['run_at', 'plugin_slug', 'plugin_name', 'local_version', 'remote_version', 'reasons'],
+            ['run_at', 'plugin_slug', 'plugin_name', 'local_version', 'remote_version', 'reasons', 'vulnerabilities'],
         ];
 
         foreach ($entry['risks'] as $risk) {
@@ -507,12 +548,29 @@ class AdminPage
                 isset($risk['local_version']) ? (string) $risk['local_version'] : '',
                 $remoteVersion,
                 $reasons,
+                $this->vulnerabilitySummary($risk),
             ];
         }
 
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download response.
         echo $this->buildCsvContent($rows);
         exit;
+    }
+
+    /**
+     * @param array<string, mixed> $risk
+     */
+    private function vulnerabilitySummary(array $risk): string
+    {
+        $vulnerabilities = $risk['details']['vulnerabilities'] ?? [];
+        if (! is_array($vulnerabilities)) {
+            return '';
+        }
+
+        return implode('; ', array_filter(array_map(
+            static fn (array $item): string => trim(($item['title'] ?? '') . ' ' . ($item['cve'] ?? '')),
+            array_filter($vulnerabilities, 'is_array')
+        )));
     }
 
     /**
@@ -532,6 +590,11 @@ class AdminPage
     {
         $row     = array_map(static fn ($value): string => (string) $value, $row);
         $escaped = array_map(static function (string $field): string {
+            // Spreadsheets run a cell that starts with one of these as a formula.
+            if (preg_match('/^[=+\-@\t\r]/', $field) === 1) {
+                $field = "'" . $field;
+            }
+
             $needsQuotes = strpbrk($field, ",\"\r\n") !== false;
             $field       = str_replace('"', '""', $field);
 
@@ -569,6 +632,49 @@ class AdminPage
         return remove_query_arg(self::NOTICE_ARGS, $referer);
     }
 
+    private function noticeSlug(string $arg): string
+    {
+        $value = filter_input(INPUT_GET, $arg, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+
+        return is_string($value) ? sanitize_title($value) : '';
+    }
+
+    /**
+     * @return array<string, string> Plugin names keyed by slug.
+     */
+    private function pluginNames(): array
+    {
+        $names = [];
+        foreach (get_plugins() as $file => $data) {
+            $names[Scanner::slugFromFile((string) $file)] = (string) ($data['Name'] ?? '');
+        }
+
+        return array_filter($names);
+    }
+
+    /**
+     * One-click update links for the plugins WordPress itself offers an update for.
+     *
+     * @return array<string, string> URLs keyed by slug.
+     */
+    private function updateLinks(): array
+    {
+        if (! current_user_can('update_plugins')) {
+            return [];
+        }
+
+        $updates = get_site_transient('update_plugins');
+        $links   = [];
+        foreach (array_keys((array) ($updates->response ?? [])) as $file) {
+            $links[Scanner::slugFromFile((string) $file)] = wp_nonce_url(
+                network_admin_url('update.php?action=upgrade-plugin&plugin=' . rawurlencode((string) $file)),
+                'upgrade-plugin_' . $file
+            );
+        }
+
+        return $links;
+    }
+
     private function isNoticeNonceValid(): bool
     {
         $nonce = filter_input(INPUT_GET, '_wpnonce', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
@@ -587,21 +693,27 @@ class AdminPage
      * @param Risk[] $risks
      * @return array<int, array{
      *     risk: Risk,
+     *     level: string,
+     *     update_url: string,
      *     vulnerabilities: array<int, array<string, mixed>>,
      *     attributes: array<string, string>
      * }>
      */
     private function buildRiskRows(array $risks): array
     {
-        $rows = [];
+        $rows        = [];
+        $updateLinks = $risks === [] ? [] : $this->updateLinks();
 
         foreach ($risks as $risk) {
             $reasonText = $this->riskSorter->reasonText($risk);
 
             $rows[] = [
                 'risk'            => $risk,
+                'level'           => $this->riskSorter->level($risk),
+                'update_url'      => $updateLinks[$risk->pluginSlug] ?? '',
                 'vulnerabilities' => $this->riskSorter->vulnerabilities($risk),
                 'attributes'      => [
+                    'data-sort-priority'    => (string) $this->riskSorter->priority($risk),
                     'data-sort-plugin'      => $this->riskSorter->normalizeText($risk->pluginName),
                     'data-sort-local'       => $this->riskSorter->normalizeText($risk->localVersion),
                     'data-sort-remote'      => $this->riskSorter->normalizeText((string) $risk->remoteVersion),

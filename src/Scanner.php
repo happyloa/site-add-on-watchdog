@@ -12,6 +12,11 @@ class Scanner
 {
     private const REMOTE_CACHE_HOURS = 6;
     private const NOT_IN_DIRECTORY = 'not_in_directory';
+    private const DIRECTORY_API = 'https://api.wordpress.org/plugins/info/1.2/';
+
+    /** Leaves out product names such as "security plugins", which say nothing about a fix. */
+    private const SECURITY_PATTERN = '/\bsecurity\b(?!\s+(?:plugin|scanner|software|tool|key|code|question)s?\b)'
+        . '|vulnerabilit(?:y|ies)|\bxss\b|cross[- ]site scripting|\bcsrf\b|\bsql injection\b|\bcve-\d{4}-\d+/i';
 
     public function __construct(
         private readonly RiskRepository $riskRepository,
@@ -49,7 +54,7 @@ class Scanner
                 continue;
             }
 
-            $slug = $this->determineSlug($pluginFile);
+            $slug = self::slugFromFile($pluginFile);
             if (in_array($slug, $ignored, true)) {
                 continue;
             }
@@ -70,15 +75,38 @@ class Scanner
     }
 
     /**
+     * @return array<string, array<int, string>> Installed versions keyed by plugin slug.
+     */
+    public function installedVersions(): array
+    {
+        if (! function_exists('get_plugins')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+
+        $versions = [];
+        foreach (get_plugins() as $pluginFile => $pluginData) {
+            $versions[self::slugFromFile((string) $pluginFile)][] = (string) ($pluginData['Version'] ?? '');
+        }
+
+        return $versions;
+    }
+
+    /**
      * @param array<string, mixed> $pluginData
      */
     private function scanPlugin(string $slug, array $pluginData, callable $previous): ?Risk
     {
-        $remote         = $this->fetchRemoteData($slug);
+        $remote         = $this->updatesFromDirectory($pluginData) ? $this->fetchRemoteData($slug) : false;
         $reasons        = [];
         $details        = [];
         $localVersion   = isset($pluginData['Version']) ? (string) $pluginData['Version'] : '';
         $remoteVersion  = is_object($remote) && isset($remote->version) ? (string) $remote->version : null;
+
+        $closure = is_object($remote) && isset($remote->closed) && is_array($remote->closed) ? $remote->closed : null;
+        if ($closure !== null) {
+            $reasons[]         = $this->closureReason($closure);
+            $details['closed'] = $closure;
+        }
 
         if (
             $remoteVersion &&
@@ -97,24 +125,23 @@ class Scanner
             $this->versionComparator->isTwoMinorVersionsBehind($localVersion, $remoteVersion)
         ) {
             $reasons[] = __(
-                'Local version is more than two minor releases behind the directory version.',
+                'Local version is two or more minor releases behind the directory version.',
                 'site-add-on-watchdog'
             );
         }
 
-        if (
-            $remote &&
-            isset($remote->sections['changelog']) &&
-            $this->changelogHighlightsSecurity(
-                (string) $remote->sections['changelog'],
-                $localVersion,
-                $remoteVersion
-            )
-        ) {
-            $reasons[] = __(
-                'Changelog mentions security-related updates.',
-                'site-add-on-watchdog'
-            );
+        $securityRelease = $remote && isset($remote->sections['changelog'])
+            ? $this->findSecurityRelease((string) $remote->sections['changelog'], $localVersion, $remoteVersion)
+            : null;
+        if ($securityRelease !== null) {
+            $reasons[] = $securityRelease === ''
+                ? __('Changelog mentions security-related updates.', 'site-add-on-watchdog')
+                : sprintf(
+                    /* translators: %s: plugin version number. */
+                    __('Changelog for version %s mentions security-related updates.', 'site-add-on-watchdog'),
+                    $securityRelease
+                );
+            $details['security_release'] = $securityRelease;
         }
 
         $vulnerabilities = array_values(array_filter(
@@ -214,7 +241,7 @@ class Scanner
         ];
     }
 
-    private function determineSlug(string $pluginFile): string
+    public static function slugFromFile(string $pluginFile): string
     {
         $basename = dirname($pluginFile);
         if ($basename === '.' || $basename === '') {
@@ -224,6 +251,23 @@ class Scanner
         return sanitize_title($basename);
     }
 
+    /**
+     * WordPress lets a plugin name another update source in its `Update URI`
+     * header. Its slug can match an unrelated plugin in the directory.
+     *
+     * @param array<string, mixed> $pluginData
+     */
+    private function updatesFromDirectory(array $pluginData): bool
+    {
+        $updateUri = trim((string) ($pluginData['UpdateURI'] ?? ''));
+
+        return $updateUri === ''
+            || preg_match('~^(?:https?://)?(?:wordpress\.org|w\.org)/~i', $updateUri) === 1;
+    }
+
+    /**
+     * @return object|false Holds `version` and `sections`, or only `closed` for a closed plugin.
+     */
     private function fetchRemoteData(string $slug): object|false
     {
         $cacheKey = Version::PREFIX . '_plugin_info_' . sanitize_key($slug);
@@ -253,14 +297,73 @@ class Scanner
                 return false;
             }
 
+            if ($this->errorMessage($result) === 'closed') {
+                $closed = (object) ['closed' => $this->fetchClosure($slug)];
+                set_transient($cacheKey, $closed, $this->remoteCacheTtl());
+
+                return $closed;
+            }
+
             // A temporary directory/API failure must not erase a saved risk or
             // suppress retries for the full successful-response cache period.
             throw new \RuntimeException('WordPress.org plugin information is unavailable.');
         }
 
-        set_transient($cacheKey, $result, $this->remoteCacheTtl());
+        // The full answer also holds the description, reviews, and screenshots.
+        $remote = (object) [
+            'version'  => $result->version ?? null,
+            'sections' => ['changelog' => $result->sections['changelog'] ?? ''],
+        ];
+        set_transient($cacheKey, $remote, $this->remoteCacheTtl());
 
-        return $result;
+        return $remote;
+    }
+
+    /**
+     * plugins_api() only reports that a plugin is closed, so read the date and
+     * the reason from the same API. The alert does not depend on them.
+     *
+     * @return array{date: string, reason: string, reason_text: string}
+     */
+    private function fetchClosure(string $slug): array
+    {
+        $response = wp_remote_get(
+            self::DIRECTORY_API . '?' . http_build_query([
+                'action'  => 'plugin_information',
+                'request' => ['slug' => $slug],
+            ]),
+            ['timeout' => 10]
+        );
+        $body = is_wp_error($response) ? null : json_decode((string) wp_remote_retrieve_body($response), true);
+        $text = static fn (string $key): string => is_array($body) && is_string($body[$key] ?? null)
+            ? sanitize_text_field($body[$key])
+            : '';
+
+        return [
+            'date'        => $text('closed_date'),
+            'reason'      => $text('reason'),
+            'reason_text' => $text('reason_text'),
+        ];
+    }
+
+    /**
+     * @param array{date: string, reason: string, reason_text: string} $closure
+     */
+    private function closureReason(array $closure): string
+    {
+        if ($closure['date'] === '' || $closure['reason_text'] === '') {
+            return __('WordPress.org closed this plugin. It no longer gets updates.', 'site-add-on-watchdog');
+        }
+
+        return sprintf(
+            /* translators: 1: date, 2: reason given by WordPress.org, for example "Security Issue". */
+            __(
+                'WordPress.org closed this plugin on %1$s. It no longer gets updates. Reason: %2$s.',
+                'site-add-on-watchdog'
+            ),
+            $closure['date'],
+            $closure['reason_text']
+        );
     }
 
     /**
@@ -269,8 +372,12 @@ class Scanner
      */
     private function isMissingFromDirectory(object $error): bool
     {
-        return method_exists($error, 'get_error_message')
-            && trim((string) $error->get_error_message()) === 'Plugin not found.';
+        return $this->errorMessage($error) === 'Plugin not found.';
+    }
+
+    private function errorMessage(object $error): string
+    {
+        return method_exists($error, 'get_error_message') ? trim((string) $error->get_error_message()) : '';
     }
 
     private function remoteCacheTtl(): int
@@ -288,28 +395,29 @@ class Scanner
         ]);
     }
 
-    private function changelogHighlightsSecurity(
-        string $changelogHtml,
-        string $localVersion,
-        ?string $remoteVersion
-    ): bool {
-        if ($remoteVersion === null || $localVersion === '') {
-            return false;
+    /**
+     * Looks for a security fix in every release newer than the installed one.
+     *
+     * @return string|null The release, an empty string when the changelog has no
+     *                     version headings, or null when there is no security fix.
+     */
+    private function findSecurityRelease(string $changelogHtml, string $localVersion, ?string $remoteVersion): ?string
+    {
+        if (
+            $remoteVersion === null
+            || $localVersion === ''
+            || ! version_compare($remoteVersion, $localVersion, '>')
+        ) {
+            return null;
         }
 
-        if (! version_compare($remoteVersion, $localVersion, '>')) {
-            return false;
+        foreach ($this->missedChangelogEntries($changelogHtml, $localVersion, $remoteVersion) as [$version, $entry]) {
+            if (preg_match(self::SECURITY_PATTERN, $this->stripAllTags($entry)) === 1) {
+                return $version;
+            }
         }
 
-        $entryHtml = $this->extractLatestChangelogEntry($changelogHtml, $remoteVersion);
-        if ($entryHtml === '') {
-            return false;
-        }
-
-        $normalized = strtolower($this->stripAllTags($entryHtml));
-
-        return str_contains($normalized, 'security')
-            || str_contains($normalized, 'vulnerability');
+        return null;
     }
 
     private function stripAllTags(string $text): string
@@ -321,28 +429,37 @@ class Scanner
         return preg_replace('/<[^>]*>/', '', $text) ?? '';
     }
 
-    private function extractLatestChangelogEntry(string $changelogHtml, string $remoteVersion): string
+    /**
+     * @return array<int, array{0: string, 1: string}> Version and HTML of each release the site has not installed.
+     */
+    private function missedChangelogEntries(string $changelogHtml, string $localVersion, string $remoteVersion): array
     {
-        $changelogHtml = trim($changelogHtml);
-        if ($changelogHtml === '') {
-            return '';
+        $headingPattern = '/<h([2-6])\b[^>]*>(.*?)<\/h\1>\s*(.*?)(?=<h[2-6]\b|\z)/is';
+        if (! preg_match_all($headingPattern, $changelogHtml, $entries, PREG_SET_ORDER)) {
+            return [['', $changelogHtml]];
         }
 
-        $headingPattern = '/<h([2-6])\b[^>]*>(.*?)<\/h\1>\s*(.*?)(?=<h[2-6]\b|\z)/is';
-        if (preg_match_all($headingPattern, $changelogHtml, $entries, PREG_SET_ORDER)) {
-            $versionPattern = '/(?<![0-9A-Za-z.])v?' . preg_quote($remoteVersion, '/')
-                . '(?![0-9A-Za-z.+-])/i';
-
-            foreach ($entries as $entry) {
-                $heading = $this->stripAllTags($entry[2]);
-                if (preg_match($versionPattern, $heading)) {
-                    return $entry[3];
-                }
+        // The directory version, or else the first number with a dot, so a date
+        // in the heading is not read as a version. Skips prereleases such as
+        // 1.4.0-beta and numbers inside other words.
+        $versionPattern = '/(?<![0-9A-Za-z.])v?(%s)(?![0-9A-Za-z.+-])/i';
+        $remotePattern  = sprintf($versionPattern, preg_quote($remoteVersion, '/'));
+        $anyPattern     = sprintf($versionPattern, '\d+(?:\.\d+)+');
+        $missed         = [];
+        foreach ($entries as $entry) {
+            $heading = $this->stripAllTags($entry[2]);
+            if (! preg_match($remotePattern, $heading, $match) && ! preg_match($anyPattern, $heading, $match)) {
+                continue;
             }
 
-            return '';
+            if (
+                version_compare($match[1], $localVersion, '>')
+                && version_compare($match[1], $remoteVersion, '<=')
+            ) {
+                $missed[] = [$match[1], $entry[3]];
+            }
         }
 
-        return $changelogHtml;
+        return $missed;
     }
 }

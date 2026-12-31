@@ -42,6 +42,7 @@
   width: 16px;
   height: 16px;
   font-size: 16px;
+  line-height: 1;
 }
 
 .wp-watchdog-actions {
@@ -214,6 +215,7 @@
   gap: 4px;
   margin: 20px 0 16px;
   overflow-x: auto;
+  overflow-y: hidden;
   border-bottom: 1px solid var(--watchdog-border);
 }
 
@@ -221,7 +223,6 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: -1px;
   padding: 10px 14px;
   color: var(--watchdog-muted);
   border-bottom: 2px solid transparent;
@@ -429,6 +430,10 @@
   gap: 8px;
 }
 
+.wp-watchdog-risk-table__pagination[hidden] {
+  display: none;
+}
+
 .wp-watchdog-risk-table__pagination .button {
   justify-content: center;
   min-width: 32px;
@@ -467,7 +472,59 @@
 }
 
 .wp-watchdog-risk-table__col-actions {
-  width: 90px;
+  width: 150px;
+}
+
+.wp-watchdog-risk-table td[data-column="actions"] {
+  white-space: nowrap;
+}
+
+.wp-watchdog-risk-table td[data-column="actions"] form {
+  display: inline-block;
+}
+
+.wp-watchdog-admin .wp-watchdog-risk-table__no-results {
+  margin: 0;
+  color: var(--watchdog-muted);
+  text-align: center;
+}
+
+.wp-watchdog-admin .wp-watchdog-risk-table__no-results:not(:empty) {
+  padding: 24px 16px 8px;
+}
+
+.wp-watchdog-risk-table__link {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+/* Priority of a risk */
+.wp-watchdog-level {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.wp-watchdog-level--security {
+  color: var(--watchdog-danger);
+  background: var(--watchdog-danger-soft);
+}
+
+.wp-watchdog-level--attention {
+  color: var(--watchdog-warn);
+  background: var(--watchdog-warn-soft);
+}
+
+.wp-watchdog-level--update {
+  color: var(--watchdog-accent);
+  background: var(--watchdog-accent-soft);
 }
 
 .wp-watchdog-risk-table__sort {
@@ -502,13 +559,13 @@
     opacity 0.2s ease;
 }
 
-.wp-watchdog-risk-table__sort[aria-sort="ascending"]
+.wp-watchdog-risk-table th[aria-sort="ascending"]
   .wp-watchdog-risk-table__sort-indicator {
   opacity: 1;
   transform: rotate(180deg);
 }
 
-.wp-watchdog-risk-table__sort[aria-sort="descending"]
+.wp-watchdog-risk-table th[aria-sort="descending"]
   .wp-watchdog-risk-table__sort-indicator {
   opacity: 1;
 }
@@ -657,6 +714,36 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.wp-watchdog-history__details {
+  flex: 1 1 100%;
+}
+
+.wp-watchdog-history__details summary {
+  width: fit-content;
+  color: var(--watchdog-accent);
+  cursor: pointer;
+}
+
+.wp-watchdog-admin .wp-watchdog-history__details ul {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  background: var(--watchdog-canvas);
+  border-radius: 6px;
+  list-style: none;
+}
+
+.wp-watchdog-admin .wp-watchdog-history__details li {
+  margin: 0;
+}
+
+.wp-watchdog-history__reasons {
+  display: block;
+  color: var(--watchdog-muted);
+  font-size: 12px;
 }
 
 /* Settings */

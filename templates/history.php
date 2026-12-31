@@ -1,7 +1,6 @@
 <?php
 /**
  * @var int   $watchdogHistoryRetention
- * @var int   $watchdogHistoryDisplay
  * @var array $watchdogHistoryRecords
  * @var array $watchdogHistoryDownloads
  */
@@ -16,9 +15,14 @@ $watchdogHistoryFormat = sprintf('%s %s', get_option('date_format', 'Y-m-d'), ge
     <p class="wp-watchdog-card__description">
         <?php
         printf(
-            /* translators: 1: number of scans shown, 2: total scans retained */
-            esc_html__('Showing the last %1$s scans (retaining %2$s in total).', 'site-add-on-watchdog'),
-            esc_html(number_format_i18n($watchdogHistoryDisplay)),
+            /* translators: 1: number of scans shown, 2: number of scans that are kept. */
+            esc_html(_n(
+                'Showing %1$s recent scan. Watchdog keeps up to %2$s.',
+                'Showing %1$s recent scans. Watchdog keeps up to %2$s.',
+                count($watchdogHistoryRecords),
+                'site-add-on-watchdog'
+            )),
+            esc_html(number_format_i18n(count($watchdogHistoryRecords))),
             esc_html(number_format_i18n($watchdogHistoryRetention))
         );
         ?>
@@ -51,6 +55,25 @@ $watchdogHistoryFormat = sprintf('%s %s', get_option('date_format', 'Y-m-d'), ge
                         <a class="button button-small" href="<?php echo esc_url($watchdogDownloads['csv']); ?>"><?php esc_html_e('Download CSV', 'site-add-on-watchdog'); ?></a>
                     <?php endif; ?>
                 </span>
+                <?php if ($watchdogRecordRiskCount > 0) : ?>
+                    <details class="wp-watchdog-history__details">
+                        <summary><?php esc_html_e('Show plugins', 'site-add-on-watchdog'); ?></summary>
+                        <ul>
+                            <?php foreach ($watchdogRecord['risks'] as $watchdogRecordRisk) : ?>
+                                <li>
+                                    <strong><?php echo esc_html($watchdogRecordRisk['plugin_name']); ?></strong>
+                                    <?php echo esc_html($watchdogRecordRisk['local_version']); ?>
+                                    <?php if ($watchdogRecordRisk['remote_version'] !== null) : ?>
+                                        <span aria-hidden="true">&rarr;</span>
+                                        <span class="screen-reader-text"><?php esc_html_e('available version:', 'site-add-on-watchdog'); ?></span>
+                                        <?php echo esc_html($watchdogRecordRisk['remote_version']); ?>
+                                    <?php endif; ?>
+                                    <span class="wp-watchdog-history__reasons"><?php echo esc_html(implode(' ', $watchdogRecordRisk['reasons'])); ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </details>
+                <?php endif; ?>
             </li>
         <?php endforeach; ?>
     </ul>
