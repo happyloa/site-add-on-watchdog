@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-31
+
+### Added
+
+- Report plugins that WordPress.org has closed, with the date and the reason. These plugins get no more updates, but scans treated the answer as a temporary error and never mentioned them.
+- Rate each risk as a security risk, needs attention, or update available, and list the most urgent plugins first.
+- Update a plugin from its row in the risk table, and open its changelog, closure notice, or WPScan entry.
+- Show a count of plugins with a security risk in the admin menu.
+- Show the plugins found by each earlier scan in the History tab.
+- List vulnerability titles, CVE numbers, and fixed versions in Discord messages, plain-text reports, and CSV downloads.
+- Confirm when a plugin is ignored or watched again, and show plugin names in the ignore list.
+
+### Changed
+
+- Look for security fixes in the changelog of every release newer than the installed one. Only the latest release was checked, so a fix in a release the site had skipped was missed. The check also recognizes "vulnerabilities", XSS, CSRF, SQL injection, and CVE numbers, and no longer reacts to phrases such as "security plugins".
+- Send Microsoft Teams alerts as Adaptive Cards. Teams workflows do not show the buttons of the older format, and Microsoft turned off Office 365 connector URLs in May 2026.
+- Cache only the version and changelog of each plugin instead of its complete directory entry.
+
+### Fixed
+
+- Stop comparing plugins that are updated from another source, as set in their `Update URI` header, with an unrelated WordPress.org plugin of the same name.
+- Remove a plugin from the risk table as soon as it is updated or deleted. It used to stay listed until the next scan.
+- Show a message when WPScan rejects the API key, and pause the lookups until the key is changed. The error was hidden.
+- Cache the WPScan answer that a plugin is unknown. Repeating those lookups on every scan used up the daily request limit.
+- Report a failed scan as an error in WP-CLI (exit code 1) and the REST cron endpoint (HTTP 500). Both reported success.
+- Say so when notifications could not be sent or no channel is ready. The dashboard always reported success, and a channel enabled later did not receive the existing report.
+- Escape `<`, `>`, and `&` in Slack messages, which hid parts of vulnerability titles, and stay within Slack's length limit.
+- Add the missing "CVE-" prefix to CVE numbers from WPScan.
+- Prevent spreadsheet programs from running cells in CSV downloads as formulas.
+- Align the button icons and remove a stray scroll bar next to the tabs.
+- Expose the sort direction of the risk table to screen readers.
+
 ## [1.10.3] - 2026-12-22
 
 ### Fixed

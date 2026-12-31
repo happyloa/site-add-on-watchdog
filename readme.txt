@@ -4,7 +4,7 @@ Tags: security, plugins, monitoring, notifications
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.10.3
+Stable tag: 1.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,10 +15,11 @@ Monitor installed plugins for security notices, outdated releases, and optional 
 Site Add-on Watchdog keeps an eye on your site's plugins and warns you when:
 
 * A newer release is available for an installed plugin, with an additional warning when it is two or more minor releases behind.
-* The latest release's official changelog mentions security or vulnerability fixes.
+* The official changelog of a release you have not installed mentions security or vulnerability fixes.
+* WordPress.org has closed an installed plugin, so it no longer gets updates.
 * (Optional) WPScan reports vulnerabilities affecting the installed version when you provide your own API key. This also covers plugins that are not listed on WordPress.org.
 
-The plugin runs on a schedule you control—choose daily, weekly, a twenty-minute testing cadence, or rely on manual scans—and stores results locally. To compare public versions and changelogs, Watchdog looks up plugin slugs individually on WordPress.org and caches each answer for six hours, including the answer that a plugin is not in the directory. A lookup that fails is retried on the next scan. WPScan lookups are optional. Email risk alerts to site administrators are enabled by default; webhook channels require setup and activation.
+The plugin runs on a schedule you control—choose daily, weekly, a twenty-minute testing cadence, or rely on manual scans—and stores results locally. To compare public versions and changelogs, Watchdog looks up plugin slugs individually on WordPress.org and caches each answer for six hours, including the answer that a plugin is not in the directory. A lookup that fails is retried on the next scan. Plugins whose `Update URI` header names another update source are not looked up on WordPress.org. WPScan lookups are optional. Email risk alerts to site administrators are enabled by default; webhook channels require setup and activation.
 
 === Privacy first ===
 
@@ -37,7 +38,8 @@ Watchdog uses the following external services under the stated conditions:
 
 === Admin tools ===
 
-* Tabbed dashboard with a searchable risk table, downloadable scan history, delivery status, and manual actions.
+* Tabbed dashboard with a searchable risk table, scan history, delivery status, and manual actions. The most urgent plugins come first and can be updated from the table.
+* Menu badge with the number of plugins that have a security risk.
 * Ignore list to suppress noisy plugins.
 * Validated notification settings with a save-and-test action for every channel.
 
@@ -46,7 +48,7 @@ Watchdog uses the following external services under the stated conditions:
 * Email: send to one or more recipients separated by commas, semicolons, or spaces; site administrators are always included.
 * Discord: post to a channel via webhook.
 * Slack: connect via an incoming webhook to post alerts into any workspace channel.
-* Microsoft Teams: send notices through Teams Workflows or an existing Incoming Webhook connector.
+* Microsoft Teams: send notices through the webhook of a Teams workflow.
 * Generic webhook: post JSON payload to any endpoint you control, with optional HMAC signatures. Failed deliveries are logged and highlighted on the Watchdog admin screen so you can reconfigure or resend manually.
 
 === Custom webhook payload ===
@@ -74,7 +76,7 @@ Register for a free account at [wpscan.com](https://wpscan.com/) and copy the AP
 
 = How do I configure Slack or Microsoft Teams notifications? =
 
-Slack requires an Incoming Webhook URL that you can generate from your workspace's App Directory. For Microsoft Teams, create a workflow that starts when a webhook request is received, or use an existing Incoming Webhook connector. Paste the resulting HTTPS URL into Watchdog, enable the channel, then use its save-and-test button to verify delivery.
+Slack requires an Incoming Webhook URL that you can generate from your workspace's App Directory. For Microsoft Teams, create a workflow that starts when a webhook request is received. Microsoft turned off the older Office 365 connector URLs in May 2026. Paste the resulting HTTPS URL into Watchdog, enable the channel, then use its save-and-test button to verify delivery.
 
 = Can I trigger scans manually? =
 
@@ -100,6 +102,8 @@ Watchdog relies on WP-Cron to trigger scheduled scans and notifications. If you 
 
 `curl -X POST -H "X-Watchdog-Cron-Key: YOUR_GENERATED_SECRET" https://example.com/wp-json/site-add-on-watchdog/v1/cron`
 
+The endpoint answers with HTTP status 500 when a scan could not be completed.
+
 Testing-mode notifications also rely on this trigger, so be sure your cron job is running when validating delivery.
 
 === Discord works but email does not arrive ===
@@ -121,6 +125,10 @@ Examples:
 * Run a scan and send notifications (default): `wp watchdog scan`
 * Run a scan silently (skip notifications): `wp watchdog scan --notify=false`
 
+The command exits with code 1 when the scan could not be completed.
+
+`wp watchdog notifications flush` sends the notifications that are waiting in the queue.
+
 For automated checks, boot a WordPress/WP-CLI environment and run `wp watchdog scan --notify=false` to verify scanning without sending notifications. Run `wp watchdog scan` when you want the configured channels to receive new risk alerts.
 
 == Development ==
@@ -128,6 +136,17 @@ For automated checks, boot a WordPress/WP-CLI environment and run `wp watchdog s
 The development repository is available on GitHub: https://github.com/happyloa/site-add-on-watchdog. Clone it locally to review the source or run the test suite.
 
 == Changelog ==
+
+= 1.11.0 =
+* Report plugins that WordPress.org has closed.
+* Find security fixes in every release you have not installed, not only the latest one.
+* List the most urgent plugins first, update them from the risk table, and show a security count in the menu.
+* Show the plugins found by earlier scans, and include vulnerability details in Discord messages and CSV downloads.
+* Send Microsoft Teams alerts in the current Adaptive Card format.
+* Remove a plugin from the risk table as soon as it is updated or deleted.
+* Stop comparing privately updated plugins with unrelated WordPress.org plugins of the same name.
+* Show a message when WPScan rejects the API key, and save daily WPScan requests.
+* Report failed scans and undelivered notifications instead of claiming success.
 
 = 1.10.3 =
 * Send each queued notification once when several processes, such as WP-Cron and a REST cron job, handle the queue at the same time.
@@ -198,6 +217,9 @@ The development repository is available on GitHub: https://github.com/happyloa/s
 For earlier releases, see the full [GitHub changelog](https://github.com/happyloa/site-add-on-watchdog/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 1.11.0 =
+Reports closed plugins and security fixes that earlier versions missed. You may receive one more alert for plugins that were already reported, because their reports now hold more detail.
 
 = 1.10.3 =
 Fixes repeated and lost notifications when several processes handle the queue at the same time. If you update from 1.10.1 or earlier, daily and weekly scans now run on schedule, so administrators may start receiving alert emails; you can switch Email off under Settings.
