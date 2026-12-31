@@ -163,6 +163,21 @@ class ScanCommandTest extends TestCase
         $this->assertSame([], WP_CLI::$errors);
     }
 
+    public function testCommandFailsWhenTheScanFails(): void
+    {
+        $plugin = $this->getMockBuilder(Plugin::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['runScan', 'lastScanFailed'])
+            ->getMock();
+        $plugin->method('runScan')->willReturn(false);
+        $plugin->method('lastScanFailed')->willReturn(true);
+
+        (new ScanCommand($plugin))([], []);
+
+        $this->assertSame([], WP_CLI::$successes);
+        $this->assertSame(['The scan could not be completed. No saved results were changed.'], WP_CLI::$errors);
+    }
+
     public function testCommandReportsErrorsFromScan(): void
     {
         $plugin = $this->getMockBuilder(Plugin::class)

@@ -751,11 +751,10 @@ class NotifierTest extends TestCase
                 self::assertSame('application/json', $args['headers']['Content-Type']);
 
                 $payload = json_decode($args['body'], true, 512, JSON_THROW_ON_ERROR);
-                self::assertSame('MessageCard', $payload['@type']);
-                self::assertSame('Site Add-on Watchdog Risk Alert', $payload['title']);
-                self::assertArrayHasKey('text', $payload);
-                self::assertArrayHasKey('sections', $payload);
-                self::assertNotEmpty($payload['sections'][0]['text']);
+                $card = $payload['attachments'][0]['content'];
+                self::assertSame('AdaptiveCard', $card['type']);
+                self::assertSame('Site Add-on Watchdog Risk Alert', $card['body'][0]['text']);
+                self::assertSame('Plugin Name', $card['body'][2]['items'][0]['text']);
 
                 return true;
             })

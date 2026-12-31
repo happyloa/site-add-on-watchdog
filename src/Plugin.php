@@ -32,6 +32,7 @@ class Plugin
     private const REST_NAMESPACE = 'site-add-on-watchdog/v1';
 
     private bool $hooksRegistered = false;
+    private bool $lastScanFailed = false;
 
     public function __construct(
         private readonly Scanner $scanner,
@@ -56,6 +57,8 @@ class Plugin
         add_action(self::QUEUE_CRON_HOOK, [$this, 'flushNotificationQueue']);
         add_action('admin_notices', [$this, 'renderCronDiagnostics']);
         add_action('rest_api_init', [$this, 'registerRestRoutes']);
+        add_action('upgrader_process_complete', [$this, 'dropResolvedRisks'], 20, 0);
+        add_action('deleted_plugin', [$this, 'dropResolvedRisks'], 20, 0);
 
         $this->hooksRegistered = true;
     }
@@ -145,13 +148,17 @@ class Plugin
      * @param string $context 'automatic', 'manual', 'rest', or 'rest-force'. Manual scans are
      *                        throttled; forced REST scans notify even when nothing changed.
      *
-     * @return bool Whether notifications were dispatched.
+     * @return bool Whether notifications were dispatched. A failed scan also returns false;
+     *              lastScanFailed() tells the two apart.
      */
     public function runScan(bool $notify = true, string $context = 'automatic'): bool
     {
+        $this->lastScanFailed = false;
+
         try {
             $risks = $this->scanner->scan();
         } catch (\Throwable $error) {
+            $this->lastScanFailed = true;
             $expiration = defined('HOUR_IN_SECONDS') ? HOUR_IN_SECONDS : 3600;
             set_transient(
                 self::SCAN_ERROR_TRANSIENT,
@@ -194,7 +201,11 @@ class Plugin
         }
 
         if ($shouldNotify) {
-            $this->notifier->notify($risks);
+            if ($this->notifier->notify($risks) === 'no_channel') {
+                // Nobody was told, so a channel enabled later must still get this report.
+                return false;
+            }
+
             $this->settingsRepository->saveNotificationHash($hash);
 
             if ($context === 'manual') {
@@ -211,11 +222,35 @@ class Plugin
         return false;
     }
 
+    public function lastScanFailed(): bool
+    {
+        return $this->lastScanFailed;
+    }
+
     /**
-     * @return 'sent'|'unchanged'|'throttled'
+     * Removes saved risks of plugins that were updated or deleted after the last scan.
+     */
+    public function dropResolvedRisks(): void
+    {
+        try {
+            // Both hooks can run before WordPress refreshes its list of plugins.
+            wp_cache_delete('plugins', 'plugins');
+            $this->riskRepository->keepInstalled($this->scanner->installedVersions());
+        } catch (\Throwable $error) {
+            // Runs inside plugin updates, which must finish even when this fails.
+            do_action('site_add_on_watchdog_diagnostic', 'risk_refresh_failed', [
+                'exception' => get_class($error),
+            ]);
+        }
+    }
+
+    /**
+     * @return 'sent'|'failed'|'queued'|'no_channel'|'unchanged'|'throttled'
      */
     public function sendNotifications(bool $force = false, bool $respectThrottle = true): string
     {
+        $this->dropResolvedRisks();
+
         $risks     = $this->riskRepository->all();
         $settings  = $this->settingsRepository->get();
         $now       = time();
@@ -231,11 +266,15 @@ class Plugin
             return 'unchanged';
         }
 
-        $this->notifier->notify($risks);
+        $result = $this->notifier->notify($risks);
+        if ($result === 'no_channel') {
+            return $result;
+        }
+
         $this->settingsRepository->saveManualNotificationTime($now);
         $this->settingsRepository->saveNotificationHash($hash);
 
-        return 'sent';
+        return $result;
     }
 
     /**
@@ -674,6 +713,14 @@ class Plugin
         $this->runScan(true, $force ? 'rest-force' : 'rest');
 
         $queueResult = $this->flushNotificationQueue();
+
+        if ($this->lastScanFailed) {
+            return new \WP_Error(
+                'watchdog_scan_failed',
+                __('The scan could not be completed. No saved results were changed.', 'site-add-on-watchdog'),
+                ['status' => 500, 'queue' => $queueResult]
+            );
+        }
 
         return [
             'status'  => 'ok',

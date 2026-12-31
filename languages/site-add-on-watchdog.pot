@@ -2,39 +2,39 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Site Add-on Watchdog 1.10.3\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/site-add-on-watchdog\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-13T04:50:43+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-31T15:15:20+00:00\n"
+"Project-Id-Version: Site Add-on Watchdog 1.11.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/site-add-on-watchdog\n"
 "X-Domain: site-add-on-watchdog\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: site-add-on-watchdog.php
-#: src/AdminPage.php:82
-#: src/Notifications/MessageFormatter.php:293
-#: src/Notifications/MessageFormatter.php:376
-#: templates/admin-page.php:171
+#: site-add-on-watchdog.php:4
+#: src/AdminPage.php:84
+#: src/Notifications/MessageFormatter.php:342
+#: src/Notifications/MessageFormatter.php:425
+#: templates/admin-page.php:174
 msgid "Site Add-on Watchdog"
 msgstr ""
 
 #. Description of the plugin
-#: site-add-on-watchdog.php
+#: site-add-on-watchdog.php:5
 msgid "Monitors installed plugins for potential security risks and outdated versions."
 msgstr ""
 
 #. Author of the plugin
-#: site-add-on-watchdog.php
+#: site-add-on-watchdog.php:7
 msgid "Aaron"
 msgstr ""
 
 #. Author URI of the plugin
-#: site-add-on-watchdog.php
+#: site-add-on-watchdog.php:8
 msgid "https://www.worksbyaaron.com/"
 msgstr ""
 
@@ -46,366 +46,378 @@ msgstr ""
 msgid "Site Add-on Watchdog could not start. The rest of the site is still available; check the PHP error log and reinstall the plugin files."
 msgstr ""
 
-#: src/AdminPage.php:83
+#: src/AdminPage.php:85
 msgid "Watchdog"
 msgstr ""
 
-#: src/AdminPage.php:94
+#. translators: %s: number of plugins.
+#: src/AdminPage.php:117
+#, php-format
+msgid "%s plugin with a security risk"
+msgid_plural "%s plugins with a security risk"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/AdminPage.php:131
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: src/AdminPage.php:248
+#: src/AdminPage.php:289
 msgid "History retention cannot exceed 15 scans. The value has been limited to 15."
 msgstr ""
 
-#: src/AdminPage.php:353
+#: src/AdminPage.php:394
 msgid "No failed notification payload is available."
 msgstr ""
 
-#: src/AdminPage.php:372
+#: src/AdminPage.php:413
 msgid "Invalid history request."
 msgstr ""
 
-#: src/AdminPage.php:383
+#: src/AdminPage.php:424
 msgid "History entry not found."
 msgstr ""
 
-#: src/AdminPage.php:398
+#: src/AdminPage.php:439
 msgid "You do not have permission to perform this action."
 msgstr ""
 
 #. translators: 1: current page number, 2: total number of pages.
-#: src/AdminPage.php:438
+#: src/AdminPage.php:479
 #, php-format
 msgid "Page %1$d of %2$d"
 msgstr ""
 
-#: src/AdminPage.php:439
-msgid "No risks match your search."
+#: src/AdminPage.php:480
+msgid "No plugins match your search."
 msgstr ""
 
-#: src/AdminPage.php:440
+#: src/AdminPage.php:481
 msgid "Copied"
 msgstr ""
 
-#: src/Bootstrap.php:97
-#: templates/admin-page.php:161
+#: src/Bootstrap.php:99
+#: templates/admin-page.php:164
 msgid "Settings"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:19
-#: src/Notifications/MessageFormatter.php:298
+#: src/Notifications/MessageFormatter.php:27
+#: src/Notifications/MessageFormatter.php:347
 msgid "This is a test notification. No scan was performed."
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:24
-#: src/Notifications/MessageFormatter.php:92
-#: src/Notifications/MessageFormatter.php:201
-#: src/Notifications/MessageFormatter.php:299
+#: src/Notifications/MessageFormatter.php:32
+#: src/Notifications/MessageFormatter.php:100
+#: src/Notifications/MessageFormatter.php:204
+#: src/Notifications/MessageFormatter.php:348
 msgid "No plugin risks detected on your site at this time."
 msgstr ""
 
 #. translators: %s: Plugins admin URL.
-#: src/Notifications/MessageFormatter.php:28
+#: src/Notifications/MessageFormatter.php:36
 #, php-format
 msgid "Review plugins here: %s"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:35
-#: src/Notifications/MessageFormatter.php:91
-#: src/Notifications/MessageFormatter.php:200
+#: src/Notifications/MessageFormatter.php:43
+#: src/Notifications/MessageFormatter.php:99
+#: src/Notifications/MessageFormatter.php:206
 msgid "Potential plugin risks detected on your site:"
 msgstr ""
 
 #. translators: %s: currently installed plugin version.
-#: src/Notifications/MessageFormatter.php:43
+#: src/Notifications/MessageFormatter.php:51
 #, php-format
 msgid "Current version: %s"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:44
-#: src/Notifications/MessageFormatter.php:347
-#: src/Notifications/MessageFormatter.php:397
-#: src/Notifications/MessageFormatter.php:455
+#: src/Notifications/MessageFormatter.php:52
+#: src/Notifications/MessageFormatter.php:396
 msgid "Unknown"
 msgstr ""
 
 #. translators: %s: latest available plugin version.
-#: src/Notifications/MessageFormatter.php:48
+#: src/Notifications/MessageFormatter.php:56
 #, php-format
 msgid "Available version: %s"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:49
-#: src/Notifications/MessageFormatter.php:349
-#: src/Notifications/MessageFormatter.php:402
-#: src/Notifications/MessageFormatter.php:459
-#: templates/admin-page.php:473
+#: src/Notifications/MessageFormatter.php:57
+#: src/Notifications/MessageFormatter.php:235
+#: src/Notifications/MessageFormatter.php:398
+#: src/Notifications/MessageFormatter.php:451
+#: templates/admin-page.php:516
 msgid "N/A"
 msgstr ""
 
 #. translators: %s: Updates admin URL.
-#: src/Notifications/MessageFormatter.php:59
+#: src/Notifications/MessageFormatter.php:67
 #, php-format
 msgid "Update plugins here: %s"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:81
-#: src/Notifications/MessageFormatter.php:216
-#: src/Notifications/MessageFormatter.php:220
-#: src/Notifier.php:122
+#: src/Notifications/MessageFormatter.php:89
+#: src/Notifications/MessageFormatter.php:199
+#: src/Notifier.php:130
 msgid "Site Add-on Watchdog Test"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:82
-#: src/Notifications/MessageFormatter.php:217
-#: src/Notifications/MessageFormatter.php:221
-#: src/Notifier.php:123
+#: src/Notifications/MessageFormatter.php:90
+#: src/Notifications/MessageFormatter.php:200
+#: src/Notifier.php:131
 msgid "Site Add-on Watchdog Risk Alert"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:119
+#: src/Notifications/MessageFormatter.php:135
 msgid "Open the Watchdog dashboard"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:131
-#: src/Notifications/MessageFormatter.php:226
-#: src/Notifications/MessageFormatter.php:385
-#: templates/admin-page.php:355
+#: src/Notifications/MessageFormatter.php:147
+#: src/Notifications/MessageFormatter.php:263
+#: src/Notifications/MessageFormatter.php:434
 msgid "Review updates"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:141
+#: src/Notifications/MessageFormatter.php:157
 msgid "View dashboard"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:155
+#: src/Notifications/MessageFormatter.php:171
 msgid "Stay ahead of plugin risks with Site Add-on Watchdog."
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:183
-msgid "Review the cards below for plugin, version, and vulnerability details."
+#: src/Notifications/MessageFormatter.php:230
+#: src/Notifications/MessageFormatter.php:445
+msgid "Current version"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:187
-msgid "Everything looks good after the latest scan."
+#: src/Notifications/MessageFormatter.php:234
+#: src/Notifications/MessageFormatter.php:450
+#: templates/admin-page.php:421
+msgid "Directory version"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:231
+#: src/Notifications/MessageFormatter.php:268
 msgid "Open Watchdog dashboard"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:295
+#: src/Notifications/MessageFormatter.php:344
 msgid "Test notification"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:296
+#: src/Notifications/MessageFormatter.php:345
 msgid "Latest scan completed — no risks detected."
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:302
+#: src/Notifications/MessageFormatter.php:351
 msgid "Review plugins"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:303
-#: src/Notifications/MessageFormatter.php:386
+#: src/Notifications/MessageFormatter.php:352
+#: src/Notifications/MessageFormatter.php:435
 msgid "You are receiving this update from Site Add-on Watchdog."
 msgstr ""
 
 #. translators: %s: plugin version number.
-#: src/Notifications/MessageFormatter.php:321
+#: src/Notifications/MessageFormatter.php:370
 #, php-format
 msgid "(Fixed in %s)"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:346
+#: src/Notifications/MessageFormatter.php:395
 msgid "Current Version"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:348
-#: templates/admin-page.php:375
+#: src/Notifications/MessageFormatter.php:397
+#: templates/admin-page.php:406
 msgid "Directory Version"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:377
+#: src/Notifications/MessageFormatter.php:426
 msgid "Potential plugin risks detected on your site"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:379
-msgid "These plugins need security or maintenance updates. Update them as soon as possible."
-msgstr ""
-
-#: src/Notifications/MessageFormatter.php:396
-#: src/Notifications/MessageFormatter.php:454
-msgid "Current version"
-msgstr ""
-
-#: src/Notifications/MessageFormatter.php:401
-#: src/Notifications/MessageFormatter.php:458
-#: templates/admin-page.php:384
-msgid "Directory version"
+#: src/Notifications/MessageFormatter.php:428
+msgid "Update these plugins as soon as possible, and replace any that WordPress.org has closed."
 msgstr ""
 
 #. translators: %s: plugin version number.
-#: src/Notifications/MessageFormatter.php:425
-#: src/Notifications/MessageFormatter.php:483
-#: templates/admin-page.php:499
+#: src/Notifications/MessageFormatter.php:527
+#: templates/admin-page.php:544
 #, php-format
 msgid "Fixed in %s"
 msgstr ""
 
-#: src/Notifications/MessageFormatter.php:465
-#: templates/admin-page.php:376
-#: templates/admin-page.php:385
-msgid "Reasons"
-msgstr ""
+#. translators: %s: number of plugins.
+#: src/Notifications/MessageFormatter.php:541
+#, php-format
+msgid "%s more plugin is listed on the Watchdog dashboard."
+msgid_plural "%s more plugins are listed on the Watchdog dashboard."
+msgstr[0] ""
+msgstr[1] ""
 
-#: src/Notifications/MessageFormatter.php:492
-msgid "Vulnerabilities"
-msgstr ""
-
-#: src/Notifier.php:118
+#: src/Notifier.php:126
 msgid "Email alert"
 msgstr ""
 
-#: src/Notifier.php:134
+#: src/Notifier.php:142
 msgid "Discord webhook"
 msgstr ""
 
-#: src/Notifier.php:139
+#: src/Notifier.php:147
 msgid "Slack webhook"
 msgstr ""
 
-#: src/Notifier.php:144
+#: src/Notifier.php:152
 msgid "Microsoft Teams webhook"
 msgstr ""
 
-#: src/Notifier.php:149
-#: templates/admin-page.php:55
+#: src/Notifier.php:157
+#: templates/admin-page.php:58
 msgid "Custom webhook"
 msgstr ""
 
-#: src/Notifier.php:215
+#: src/Notifier.php:223
 msgid "Webhook URL missing."
 msgstr ""
 
-#: src/Notifier.php:220
+#: src/Notifier.php:228
 msgid "Webhook payload invalid."
 msgstr ""
 
-#: src/Notifier.php:226
+#: src/Notifier.php:234
 msgid "Webhook payload could not be encoded as JSON."
 msgstr ""
 
 #. translators: 1: redacted webhook host, 2: error message.
-#: src/Notifier.php:250
+#: src/Notifier.php:258
 #, php-format
 msgid "Webhook request to %1$s failed: %2$s"
 msgstr ""
 
 #. translators: 1: redacted webhook host, 2: HTTP status code.
-#: src/Notifier.php:266
+#: src/Notifier.php:274
 #, php-format
 msgid "Webhook request to %1$s failed with status %2$d"
 msgstr ""
 
-#: src/Notifier.php:299
+#: src/Notifier.php:307
 msgid "Email recipients missing."
 msgstr ""
 
-#: src/Notifier.php:325
+#: src/Notifier.php:333
 msgid "Email delivery failed. Check your site mail or SMTP configuration."
 msgstr ""
 
-#: src/Notifier.php:370
+#: src/Notifier.php:378
 msgid "Unknown notification channel."
 msgstr ""
 
-#: src/Notifier.php:387
+#: src/Notifier.php:395
 msgid "configured endpoint"
 msgstr ""
 
-#: src/Plugin.php:154
+#: src/Plugin.php:165
 msgid "The scan could not be completed. No saved results were changed; please try again."
 msgstr ""
 
-#: src/Plugin.php:245
+#: src/Plugin.php:288
 msgid "Once Weekly"
 msgstr ""
 
-#: src/Plugin.php:252
-#: src/Plugin.php:259
+#: src/Plugin.php:295
+#: src/Plugin.php:302
 msgid "Every 5 Minutes (Watchdog queue)"
 msgstr ""
 
 #. translators: %d: interval minutes
-#: src/Plugin.php:268
+#: src/Plugin.php:311
 #, php-format
 msgid "Every %d Minutes (testing)"
 msgstr ""
 
-#: src/Plugin.php:350
+#: src/Plugin.php:393
 msgid "The scheduled Site Add-on Watchdog scan is overdue and WP-Cron is disabled on this site. Make sure a system cron job calls wp-cron.php."
 msgstr ""
 
-#: src/Plugin.php:355
+#: src/Plugin.php:398
 msgid "Site Add-on Watchdog scans are overdue. Ensure system cron calls wp-cron.php regularly."
 msgstr ""
 
-#: src/Plugin.php:668
+#: src/Plugin.php:708
 msgid "Notifications processed."
 msgstr ""
 
-#: src/Plugin.php:679
+#: src/Plugin.php:720
+msgid "The scan could not be completed. No saved results were changed."
+msgstr ""
+
+#: src/Plugin.php:727
 msgid "Scan triggered successfully."
 msgstr ""
 
-#: src/Plugin.php:693
+#: src/Plugin.php:741
 msgid "The cron endpoint only accepts POST requests."
 msgstr ""
 
-#: src/Plugin.php:702
+#: src/Plugin.php:750
 msgid "Cron secret is missing. Please resave your settings."
 msgstr ""
 
-#: src/Plugin.php:711
+#: src/Plugin.php:759
 msgid "Invalid cron secret."
 msgstr ""
 
-#: src/Plugin.php:719
+#: src/Plugin.php:767
 msgid "Force requests require header authentication."
 msgstr ""
 
-#: src/Scanner.php:90
+#: src/Scanner.php:116
 msgid "An update is available in the plugin directory."
 msgstr ""
 
-#: src/Scanner.php:101
-msgid "Local version is more than two minor releases behind the directory version."
+#: src/Scanner.php:127
+msgid "Local version is two or more minor releases behind the directory version."
 msgstr ""
 
-#: src/Scanner.php:116
+#: src/Scanner.php:138
 msgid "Changelog mentions security-related updates."
 msgstr ""
 
-#: src/Scanner.php:132
+#. translators: %s: plugin version number.
+#: src/Scanner.php:141
+#, php-format
+msgid "Changelog for version %s mentions security-related updates."
+msgstr ""
+
+#: src/Scanner.php:161
 msgid "Active vulnerabilities reported by WPScan."
 msgstr ""
 
-#: src/Scanner.php:191
+#: src/Scanner.php:220
 msgid "Severe"
 msgstr ""
 
-#: src/Scanner.php:198
+#: src/Scanner.php:227
 msgid "High"
 msgstr ""
 
-#: src/Scanner.php:205
+#: src/Scanner.php:234
 msgid "Medium"
 msgstr ""
 
-#: src/Scanner.php:211
+#: src/Scanner.php:240
 msgid "Low"
+msgstr ""
+
+#: src/Scanner.php:355
+msgid "WordPress.org closed this plugin. It no longer gets updates."
+msgstr ""
+
+#. translators: 1: date, 2: reason given by WordPress.org, for example "Security Issue".
+#: src/Scanner.php:360
+#, php-format
+msgid "WordPress.org closed this plugin on %1$s. It no longer gets updates. Reason: %2$s."
 msgstr ""
 
 #: src/Services/NotificationValidator.php:22
@@ -428,683 +440,764 @@ msgstr ""
 msgid "Custom webhook notifications were disabled because a valid HTTPS webhook URL is required."
 msgstr ""
 
-#: src/Services/WPScanClient.php:244
+#: src/Services/WPScanClient.php:298
+msgid "WPScan did not accept the API key. Check the key under Settings."
+msgstr ""
+
+#: src/Services/WPScanClient.php:302
 msgid "WPScan API rate limited; queries are paused temporarily."
 msgstr ""
 
-#: src/Services/WPScanClient.php:245
+#: src/Services/WPScanClient.php:303
 msgid "WPScan API is temporarily unavailable; queries are paused."
 msgstr ""
 
-#: templates/admin-page.php:51
+#: templates/admin-page.php:54
 msgid "Email"
 msgstr ""
 
-#: templates/admin-page.php:52
+#: templates/admin-page.php:55
 msgid "Discord"
 msgstr ""
 
-#: templates/admin-page.php:53
+#: templates/admin-page.php:56
 msgid "Slack"
 msgstr ""
 
-#: templates/admin-page.php:54
+#: templates/admin-page.php:57
 msgid "Microsoft Teams"
 msgstr ""
 
-#: templates/admin-page.php:65
-#: templates/admin-page.php:594
+#: templates/admin-page.php:68
+#: templates/admin-page.php:646
 msgid "Daily"
 msgstr ""
 
-#: templates/admin-page.php:66
-#: templates/admin-page.php:595
+#: templates/admin-page.php:69
+#: templates/admin-page.php:647
 msgid "Weekly"
 msgstr ""
 
-#: templates/admin-page.php:67
+#: templates/admin-page.php:70
 msgid "Testing"
 msgstr ""
 
-#: templates/admin-page.php:68
-#: templates/admin-page.php:120
+#: templates/admin-page.php:71
+#: templates/admin-page.php:123
 msgid "Manual"
 msgstr ""
 
-#: templates/admin-page.php:77
+#: templates/admin-page.php:80
 msgid "No scan has run yet. Run a manual scan to create your first report."
 msgstr ""
 
 #. translators: %s: number of plugins.
-#: templates/admin-page.php:81
+#: templates/admin-page.php:84
 #, php-format
 msgid "%s plugin needs attention."
 msgid_plural "%s plugins need attention."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin-page.php:85
+#: templates/admin-page.php:88
 msgid "No risks found in the latest scan."
 msgstr ""
 
-#: templates/admin-page.php:91
+#: templates/admin-page.php:94
 msgid "Not scanned yet"
 msgstr ""
 
-#: templates/admin-page.php:94
+#: templates/admin-page.php:97
 msgid "All clear"
 msgstr ""
 
-#. translators: %s: number of vulnerabilities.
-#: templates/admin-page.php:99
+#. translators: %s: number of plugins.
+#: templates/admin-page.php:102
 #, php-format
-msgid "%s known vulnerability"
-msgid_plural "%s known vulnerabilities"
+msgid "%s with a security risk"
+msgid_plural "%s with a security risk"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin-page.php:104
-msgid "Updates available"
+#: templates/admin-page.php:107
+msgid "No security risks"
 msgstr ""
 
-#: templates/admin-page.php:108
+#: templates/admin-page.php:111
 msgid "Never"
 msgstr ""
 
-#: templates/admin-page.php:109
+#: templates/admin-page.php:112
 msgid "Run a manual scan"
 msgstr ""
 
 #. translators: %s: human-readable time difference, for example "2 hours".
-#: templates/admin-page.php:113
+#: templates/admin-page.php:116
 #, php-format
 msgid "%s ago"
 msgstr ""
 
-#: templates/admin-page.php:121
+#: templates/admin-page.php:124
 msgid "Automatic scans are off"
 msgstr ""
 
-#: templates/admin-page.php:123
+#: templates/admin-page.php:126
 msgid "Not scheduled"
 msgstr ""
 
-#: templates/admin-page.php:124
+#: templates/admin-page.php:127
 msgid "Save the settings to reschedule"
 msgstr ""
 
 #. translators: %s: human-readable time difference, for example "2 hours".
-#: templates/admin-page.php:129
+#: templates/admin-page.php:132
 #, php-format
 msgid "In %s"
 msgstr ""
 
-#: templates/admin-page.php:132
+#: templates/admin-page.php:135
 msgid "Due now"
 msgstr ""
 
 #. translators: 1: scan frequency, 2: date and time.
-#: templates/admin-page.php:135
+#: templates/admin-page.php:138
 #, php-format
 msgid "%1$s, %2$s"
 msgstr ""
 
-#: templates/admin-page.php:144
+#: templates/admin-page.php:147
 msgid "Last delivery failed"
 msgstr ""
 
 #. translators: %s: number of queued alerts.
-#: templates/admin-page.php:148
+#: templates/admin-page.php:151
 #, php-format
 msgid "%s alert queued"
 msgid_plural "%s alerts queued"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin-page.php:153
+#: templates/admin-page.php:156
 msgid "No channel enabled"
 msgstr ""
 
-#: templates/admin-page.php:155
+#: templates/admin-page.php:158
 msgid "No failed deliveries"
 msgstr ""
 
-#: templates/admin-page.php:159
+#: templates/admin-page.php:162
 msgid "Risks"
 msgstr ""
 
-#: templates/admin-page.php:160
+#: templates/admin-page.php:163
 msgid "History"
 msgstr ""
 
-#: templates/admin-page.php:162
+#: templates/admin-page.php:165
 msgid "Delivery"
 msgstr ""
 
-#: templates/admin-page.php:183
+#: templates/admin-page.php:186
 msgid "Send notifications now"
 msgstr ""
 
-#: templates/admin-page.php:191
+#: templates/admin-page.php:194
 msgid "Run manual scan"
 msgstr ""
 
-#: templates/admin-page.php:213
+#: templates/admin-page.php:216
 msgid "Cron secret has not been initialized or could not be saved. Please try saving the settings again."
 msgstr ""
 
 #. translators: 1: WPScan response code, 2: message
-#: templates/admin-page.php:223
+#: templates/admin-page.php:226
 #, php-format
 msgid "WPScan error (%1$s): %2$s"
 msgstr ""
 
-#: templates/admin-page.php:235
+#: templates/admin-page.php:238
 msgid "Settings saved."
 msgstr ""
 
-#: templates/admin-page.php:239
+#: templates/admin-page.php:242
 msgid "Manual scan completed."
 msgstr ""
 
-#: templates/admin-page.php:243
+#: templates/admin-page.php:246
 msgid "Notifications were dispatched."
 msgstr ""
 
-#: templates/admin-page.php:245
+#: templates/admin-page.php:248
+msgid "Notifications are queued and will be sent shortly."
+msgstr ""
+
+#: templates/admin-page.php:250
+msgid "Some notifications could not be delivered. Watchdog retries them automatically. Open the Delivery tab for details."
+msgstr ""
+
+#: templates/admin-page.php:252
+msgid "Nothing was sent because no notification channel is ready. Turn one on under Settings."
+msgstr ""
+
+#: templates/admin-page.php:254
 msgid "Notifications skipped to avoid rapid re-sends. Please wait a moment and try again."
 msgstr ""
 
-#: templates/admin-page.php:249
+#. translators: %s: plugin name.
+#: templates/admin-page.php:262
+#, php-format
+msgid "%s is now ignored. You can watch it again from the Ignored Plugins list."
+msgstr ""
+
+#. translators: %s: plugin name.
+#: templates/admin-page.php:272
+#, php-format
+msgid "%s is watched again. Run a scan to check it now."
+msgstr ""
+
+#: templates/admin-page.php:280
 msgid "Queued the captured notification payload for resend."
 msgstr ""
 
-#: templates/admin-page.php:251
+#: templates/admin-page.php:282
 msgid "No failed notification payload was available to resend."
 msgstr ""
 
-#: templates/admin-page.php:257
+#: templates/admin-page.php:288
 msgid "Notification channel"
 msgstr ""
 
-#: templates/admin-page.php:263
+#: templates/admin-page.php:294
 msgid "WordPress accepted the test email for sending. This does not confirm inbox delivery. If it does not arrive, check spam and your site mail or SMTP configuration."
-msgstr ""
-
-#. translators: %s: notification channel name.
-#: templates/admin-page.php:267
-#, php-format
-msgid "%s test notification sent successfully."
-msgstr ""
-
-#. translators: %s: notification channel name.
-#: templates/admin-page.php:278
-#, php-format
-msgid "%s could not be tested until its settings are corrected."
-msgstr ""
-
-#. translators: %s: notification channel name.
-#: templates/admin-page.php:288
-#, php-format
-msgid "%s is not configured yet."
 msgstr ""
 
 #. translators: %s: notification channel name.
 #: templates/admin-page.php:298
 #, php-format
+msgid "%s test notification sent successfully."
+msgstr ""
+
+#. translators: %s: notification channel name.
+#: templates/admin-page.php:309
+#, php-format
+msgid "%s could not be tested until its settings are corrected."
+msgstr ""
+
+#. translators: %s: notification channel name.
+#: templates/admin-page.php:319
+#, php-format
+msgid "%s is not configured yet."
+msgstr ""
+
+#. translators: %s: notification channel name.
+#: templates/admin-page.php:329
+#, php-format
 msgid "%s test delivery failed. Open the Delivery tab for details."
 msgstr ""
 
-#: templates/admin-page.php:306
+#: templates/admin-page.php:337
 msgid "Watchdog overview"
 msgstr ""
 
-#: templates/admin-page.php:309
+#: templates/admin-page.php:340
 msgid "Open risks"
 msgstr ""
 
-#: templates/admin-page.php:315
+#: templates/admin-page.php:346
 msgid "Last scan"
 msgstr ""
 
-#: templates/admin-page.php:321
+#: templates/admin-page.php:352
 msgid "Next scan"
 msgstr ""
 
-#: templates/admin-page.php:327
+#: templates/admin-page.php:358
 msgid "Active channels"
 msgstr ""
 
-#: templates/admin-page.php:333
+#: templates/admin-page.php:364
 msgid "Watchdog sections"
 msgstr ""
 
-#: templates/admin-page.php:341
+#: templates/admin-page.php:372
+#: templates/admin-page.php:412
 msgid "Needs attention"
 msgstr ""
 
-#: templates/admin-page.php:351
+#: templates/admin-page.php:382
 msgid "Potential Risks"
 msgstr ""
 
-#: templates/admin-page.php:352
-msgid "Plugins with a newer release, a security note in the latest changelog, or a known vulnerability."
+#: templates/admin-page.php:383
+msgid "Plugins with a known vulnerability, a security fix you have not installed, a newer release, or a closed WordPress.org listing. The most urgent come first."
 msgstr ""
 
-#: templates/admin-page.php:363
+#: templates/admin-page.php:386
+msgid "Review all updates"
+msgstr ""
+
+#: templates/admin-page.php:394
 msgid "No scan results yet"
 msgstr ""
 
-#: templates/admin-page.php:364
+#: templates/admin-page.php:395
 msgid "Run a manual scan to check your plugins now."
 msgstr ""
 
-#: templates/admin-page.php:366
+#: templates/admin-page.php:397
 msgid "No risks detected."
 msgstr ""
 
-#: templates/admin-page.php:367
+#: templates/admin-page.php:398
 msgid "Nothing was flagged in the latest scan."
 msgstr ""
 
-#: templates/admin-page.php:373
+#: templates/admin-page.php:404
 msgid "Plugin"
 msgstr ""
 
-#: templates/admin-page.php:374
+#: templates/admin-page.php:405
 msgid "Local Version"
 msgstr ""
 
-#: templates/admin-page.php:377
+#: templates/admin-page.php:407
+#: templates/admin-page.php:422
+msgid "Reasons"
+msgstr ""
+
+#: templates/admin-page.php:408
 msgid "Actions"
 msgstr ""
 
-#: templates/admin-page.php:380
+#: templates/admin-page.php:411
+msgid "Security risk"
+msgstr ""
+
+#: templates/admin-page.php:413
+msgid "Update available"
+msgstr ""
+
+#: templates/admin-page.php:416
+msgid "Priority"
+msgstr ""
+
+#: templates/admin-page.php:417
 msgid "Plugin name"
 msgstr ""
 
-#: templates/admin-page.php:381
+#: templates/admin-page.php:418
 msgid "Risk count"
 msgstr ""
 
-#: templates/admin-page.php:382
+#: templates/admin-page.php:419
 msgid "Version gap"
 msgstr ""
 
-#: templates/admin-page.php:383
+#: templates/admin-page.php:420
 msgid "Local version"
 msgstr ""
 
-#: templates/admin-page.php:400
+#: templates/admin-page.php:437
 msgid "Search risks"
 msgstr ""
 
-#: templates/admin-page.php:405
+#: templates/admin-page.php:442
 msgid "Search plugin or reason"
 msgstr ""
 
-#: templates/admin-page.php:409
+#: templates/admin-page.php:446
 msgid "Sort risks by"
 msgstr ""
 
-#: templates/admin-page.php:420
+#: templates/admin-page.php:457
 msgid "Sort order"
 msgstr ""
 
-#: templates/admin-page.php:422
+#: templates/admin-page.php:459
 msgid "Ascending"
 msgstr ""
 
-#: templates/admin-page.php:423
+#: templates/admin-page.php:460
 msgid "Descending"
 msgstr ""
 
-#: templates/admin-page.php:425
+#: templates/admin-page.php:462
 msgid "Apply"
 msgstr ""
 
-#: templates/admin-page.php:428
+#: templates/admin-page.php:465
 msgid "Previous page"
 msgstr ""
 
-#: templates/admin-page.php:430
+#: templates/admin-page.php:467
 msgid "Next page"
 msgstr ""
 
-#: templates/admin-page.php:482
+#: templates/admin-page.php:507
+msgid "View closure notice"
+msgstr ""
+
+#: templates/admin-page.php:507
+msgid "View changelog"
+msgstr ""
+
+#: templates/admin-page.php:508
+#: templates/admin-page.php:532
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: templates/admin-page.php:516
+msgid "Closed"
+msgstr ""
+
+#: templates/admin-page.php:525
 msgid "WPScan vulnerabilities:"
 msgstr ""
 
-#: templates/admin-page.php:515
-msgid "Ignore"
-msgstr ""
-
-#: templates/admin-page.php:528
-msgid "Ignored Plugins"
-msgstr ""
-
-#: templates/admin-page.php:530
-msgid "No plugins are being ignored."
-msgstr ""
-
-#: templates/admin-page.php:532
-msgid "Ignored plugins are skipped by every scan. Select one to watch it again."
-msgstr ""
-
-#: templates/admin-page.php:543
-msgid "Stop ignoring"
-msgstr ""
-
-#: templates/admin-page.php:555
-msgid "Scan History"
+#: templates/admin-page.php:558
+msgid "Update"
 msgstr ""
 
 #: templates/admin-page.php:566
+msgid "Ignore"
+msgstr ""
+
+#: templates/admin-page.php:580
+msgid "Ignored Plugins"
+msgstr ""
+
+#: templates/admin-page.php:582
+msgid "No plugins are being ignored."
+msgstr ""
+
+#: templates/admin-page.php:584
+msgid "Ignored plugins are skipped by every scan. Select one to watch it again."
+msgstr ""
+
+#: templates/admin-page.php:595
+msgid "Stop ignoring"
+msgstr ""
+
+#: templates/admin-page.php:607
+msgid "Scan History"
+msgstr ""
+
+#: templates/admin-page.php:618
 msgid "Scanning"
 msgstr ""
 
-#: templates/admin-page.php:568
+#: templates/admin-page.php:620
 msgid "Choose how often the automatic scan should run."
 msgstr ""
 
 #. translators: 1: interval minutes, 2: duration hours
-#: templates/admin-page.php:571
+#: templates/admin-page.php:623
 #, php-format
 msgid "Testing mode sends notifications every %1$d minutes to all configured channels and automatically switches back to daily scans after %2$d hours."
 msgstr ""
 
-#: templates/admin-page.php:581
+#: templates/admin-page.php:633
 msgid "Monday"
 msgstr ""
 
-#: templates/admin-page.php:582
+#: templates/admin-page.php:634
 msgid "Tuesday"
 msgstr ""
 
-#: templates/admin-page.php:583
+#: templates/admin-page.php:635
 msgid "Wednesday"
 msgstr ""
 
-#: templates/admin-page.php:584
+#: templates/admin-page.php:636
 msgid "Thursday"
 msgstr ""
 
-#: templates/admin-page.php:585
+#: templates/admin-page.php:637
 msgid "Friday"
 msgstr ""
 
-#: templates/admin-page.php:586
+#: templates/admin-page.php:638
 msgid "Saturday"
 msgstr ""
 
-#: templates/admin-page.php:587
+#: templates/admin-page.php:639
 msgid "Sunday"
 msgstr ""
 
-#: templates/admin-page.php:591
+#: templates/admin-page.php:643
 msgid "Scan frequency"
 msgstr ""
 
 #. translators: %d: interval minutes
-#: templates/admin-page.php:600
+#: templates/admin-page.php:652
 #, php-format
 msgid "Testing (every %d minutes)"
 msgstr ""
 
-#: templates/admin-page.php:605
+#: templates/admin-page.php:657
 msgid "Manual (no automatic scans)"
 msgstr ""
 
 #. translators: 1: datetime, 2: relative time
-#: templates/admin-page.php:621
+#: templates/admin-page.php:673
 #, php-format
 msgid "Testing mode will automatically switch back to daily scans on %1$s (%2$s remaining)."
 msgstr ""
 
-#: templates/admin-page.php:632
-msgid "Daily send time"
-msgstr ""
-
-#: templates/admin-page.php:641
-msgid "Time of day to start the daily scan in the WordPress site timezone."
-msgstr ""
-
-#: templates/admin-page.php:645
-msgid "Weekly send day"
-msgstr ""
-
-#: templates/admin-page.php:653
-msgid "Weekly send time"
-msgstr ""
-
-#: templates/admin-page.php:662
-msgid "Day and time to start the weekly scan in the WordPress site timezone."
-msgstr ""
-
-#: templates/admin-page.php:667
-msgid "History retention"
-msgstr ""
-
-#: templates/admin-page.php:679
-msgid "Number of recent scans to keep available for review and download (maximum 15)."
-msgstr ""
-
-#: templates/admin-page.php:688
-msgid "Save and test email"
-msgstr ""
-
-#: templates/admin-page.php:690
-msgid "Recipients (comma separated)"
+#: templates/admin-page.php:684
+msgid "Daily scan time"
 msgstr ""
 
 #: templates/admin-page.php:693
-msgid "Separate addresses with commas, semicolons, or spaces. WordPress administrator accounts are always included."
+msgid "Time of day to start the daily scan in the WordPress site timezone."
 msgstr ""
 
-#: templates/admin-page.php:694
-msgid "Email uses WordPress mail delivery. Your host must support sending mail, or you must configure an SMTP/mail plugin. Discord and other webhooks do not use this mail configuration."
+#: templates/admin-page.php:697
+msgid "Weekly scan day"
 msgstr ""
 
-#: templates/admin-page.php:699
-msgid "Save and test Discord"
+#: templates/admin-page.php:705
+msgid "Weekly scan time"
 msgstr ""
 
-#: templates/admin-page.php:701
-msgid "Discord webhook URL"
+#: templates/admin-page.php:714
+msgid "Day and time to start the weekly scan in the WordPress site timezone."
 msgstr ""
 
-#: templates/admin-page.php:707
-msgid "Save and test Slack"
-msgstr ""
-
-#: templates/admin-page.php:709
-msgid "Slack webhook URL"
-msgstr ""
-
-#: templates/admin-page.php:715
-msgid "Save and test Teams"
-msgstr ""
-
-#: templates/admin-page.php:717
-msgid "Teams webhook URL"
-msgstr ""
-
-#: templates/admin-page.php:720
-msgid "Supports Microsoft Teams Workflows and existing Incoming Webhook connectors."
-msgstr ""
-
-#: templates/admin-page.php:725
-msgid "Save and test webhook"
-msgstr ""
-
-#: templates/admin-page.php:727
-msgid "Webhook URL"
-msgstr ""
-
-#: templates/admin-page.php:728
-msgid "Webhook secret (optional)"
+#: templates/admin-page.php:719
+msgid "History retention"
 msgstr ""
 
 #: templates/admin-page.php:731
-msgid "Signs the exact JSON body with HMAC-SHA256 in the X-Watchdog-Signature header. Test messages are marked in the payload."
+msgid "Number of recent scans to keep available for review and download (maximum 15)."
 msgstr ""
 
-#: templates/admin-page.php:737
-msgid "Notification channels"
+#: templates/admin-page.php:740
+msgid "Save and test email"
 msgstr ""
 
-#: templates/admin-page.php:738
-msgid "Save and test buttons save all settings on this form, then send a test to the selected channel."
+#: templates/admin-page.php:742
+msgid "Recipients (comma separated)"
 msgstr ""
 
-#: templates/admin-page.php:760
-msgid "On"
+#: templates/admin-page.php:745
+msgid "Separate addresses with commas, semicolons, or spaces. WordPress administrator accounts are always included."
+msgstr ""
+
+#: templates/admin-page.php:746
+msgid "Email uses WordPress mail delivery. Your host must support sending mail, or you must configure an SMTP/mail plugin. Discord and other webhooks do not use this mail configuration."
+msgstr ""
+
+#: templates/admin-page.php:751
+msgid "Save and test Discord"
+msgstr ""
+
+#: templates/admin-page.php:753
+msgid "Discord webhook URL"
+msgstr ""
+
+#: templates/admin-page.php:759
+msgid "Save and test Slack"
 msgstr ""
 
 #: templates/admin-page.php:761
+msgid "Slack webhook URL"
+msgstr ""
+
+#: templates/admin-page.php:767
+msgid "Save and test Teams"
+msgstr ""
+
+#: templates/admin-page.php:769
+msgid "Teams webhook URL"
+msgstr ""
+
+#: templates/admin-page.php:772
+msgid "Use the webhook URL of a Teams workflow. Microsoft turned off the older Office 365 connector URLs in May 2026."
+msgstr ""
+
+#: templates/admin-page.php:777
+msgid "Save and test webhook"
+msgstr ""
+
+#: templates/admin-page.php:779
+msgid "Webhook URL"
+msgstr ""
+
+#: templates/admin-page.php:780
+msgid "Webhook secret (optional)"
+msgstr ""
+
+#: templates/admin-page.php:783
+msgid "Signs the exact JSON body with HMAC-SHA256 in the X-Watchdog-Signature header. Test messages are marked in the payload."
+msgstr ""
+
+#: templates/admin-page.php:789
+msgid "Notification channels"
+msgstr ""
+
+#: templates/admin-page.php:790
+msgid "Save and test buttons save all settings on this form, then send a test to the selected channel."
+msgstr ""
+
+#: templates/admin-page.php:812
+msgid "On"
+msgstr ""
+
+#: templates/admin-page.php:813
 msgid "Off"
 msgstr ""
 
 #. translators: %s: notification channel name.
-#: templates/admin-page.php:768
+#: templates/admin-page.php:820
 #, php-format
 msgid "Enable %s notifications"
 msgstr ""
 
-#: templates/admin-page.php:803
+#: templates/admin-page.php:855
 msgid "Vulnerability data"
 msgstr ""
 
-#: templates/admin-page.php:805
+#: templates/admin-page.php:857
 msgid "WPScan API key"
 msgstr ""
 
-#: templates/admin-page.php:815
+#: templates/admin-page.php:867
 msgid "Optional. Provide your own WPScan API key to enrich vulnerability reports."
 msgstr ""
 
-#: templates/admin-page.php:821
+#: templates/admin-page.php:873
 msgid "Save settings"
 msgstr ""
 
-#: templates/admin-page.php:829
+#: templates/admin-page.php:881
 msgid "Scheduler"
 msgstr ""
 
-#: templates/admin-page.php:831
+#: templates/admin-page.php:883
 msgid "WP-Cron disabled"
 msgstr ""
 
-#: templates/admin-page.php:833
+#: templates/admin-page.php:885
 msgid "WP-Cron enabled"
 msgstr ""
 
-#: templates/admin-page.php:837
+#: templates/admin-page.php:889
 msgid "WP-Cron appears disabled. Use a real cron job or the server endpoint below to keep scans running."
 msgstr ""
 
-#: templates/admin-page.php:839
+#: templates/admin-page.php:891
 msgid "WP-Cron is enabled. Scheduled tasks depend on site traffic or a server cron job."
 msgstr ""
 
-#: templates/admin-page.php:843
+#: templates/admin-page.php:895
 msgid "Trigger scans from a server cron job"
 msgstr ""
 
-#: templates/admin-page.php:846
+#: templates/admin-page.php:898
 msgid "Server cron endpoint:"
 msgstr ""
 
-#: templates/admin-page.php:848
-#: templates/admin-page.php:854
-#: templates/admin-page.php:859
+#: templates/admin-page.php:900
+#: templates/admin-page.php:906
+#: templates/admin-page.php:911
 msgid "Copy"
 msgstr ""
 
-#: templates/admin-page.php:852
+#: templates/admin-page.php:904
 msgid "Generated Cron secret:"
 msgstr ""
 
-#: templates/admin-page.php:857
+#: templates/admin-page.php:909
 msgid "Authenticated command:"
 msgstr ""
 
-#: templates/admin-page.php:861
+#: templates/admin-page.php:913
 msgid "Use POST and keep the generated secret private. The header-authenticated request can trigger scans or notification retries even when wp-cron is disabled."
 msgstr ""
 
-#: templates/admin-page.php:870
+#: templates/admin-page.php:922
 msgid "Queue status"
 msgstr ""
 
 #. translators: %s: number of queued jobs.
-#: templates/admin-page.php:875
+#: templates/admin-page.php:927
 #, php-format
 msgid "Queued jobs: %s"
 msgstr ""
 
 #. translators: 1: scheduled time
-#: templates/admin-page.php:886
+#: templates/admin-page.php:938
 #, php-format
 msgid "Next attempt: %1$s"
 msgstr ""
 
-#: templates/admin-page.php:892
+#: templates/admin-page.php:944
 msgid "No pending notifications in the queue."
 msgstr ""
 
-#: templates/admin-page.php:898
+#: templates/admin-page.php:950
 msgid "Captured notification payloads"
 msgstr ""
 
-#: templates/admin-page.php:900
+#: templates/admin-page.php:952
 msgid "Delivery failed"
 msgstr ""
 
-#: templates/admin-page.php:909
+#: templates/admin-page.php:961
 msgid "Unknown channel"
 msgstr ""
 
 #. translators: 1: human readable time, 2: channel name
-#: templates/admin-page.php:916
+#: templates/admin-page.php:968
 #, php-format
 msgid "Last failure recorded %1$s via %2$s."
 msgstr ""
 
-#: templates/admin-page.php:931
+#: templates/admin-page.php:983
 msgid "Re-queue payload"
 msgstr ""
 
-#: templates/admin-page.php:939
+#: templates/admin-page.php:991
 msgid "Download payload"
 msgstr ""
 
-#: templates/admin-page.php:944
+#: templates/admin-page.php:996
 msgid "No failed notification payload has been captured yet."
 msgstr ""
 
-#: templates/history.php:14
+#: templates/history.php:13
 msgid "No scans have been recorded yet. Run a scan to populate your history."
 msgstr ""
 
-#. translators: 1: number of scans shown, 2: total scans retained
-#: templates/history.php:20
+#. translators: 1: number of scans shown, 2: number of scans that are kept.
+#: templates/history.php:19
 #, php-format
-msgid "Showing the last %1$s scans (retaining %2$s in total)."
-msgstr ""
+msgid "Showing %1$s recent scan. Watchdog keeps up to %2$s."
+msgid_plural "Showing %1$s recent scans. Watchdog keeps up to %2$s."
+msgstr[0] ""
+msgstr[1] ""
 
 #. translators: %s: number of risks.
-#: templates/history.php:41
+#: templates/history.php:45
 #, php-format
 msgid "%s risk"
 msgid_plural "%s risks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/history.php:48
+#: templates/history.php:52
 msgid "Download JSON"
 msgstr ""
 
-#: templates/history.php:51
+#: templates/history.php:55
 msgid "Download CSV"
+msgstr ""
+
+#: templates/history.php:60
+msgid "Show plugins"
+msgstr ""
+
+#: templates/history.php:68
+msgid "available version:"
 msgstr ""

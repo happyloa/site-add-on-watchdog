@@ -41,6 +41,35 @@ class RiskSorterTest extends TestCase
         ));
     }
 
+    public function testPriorityPutsSecurityProblemsFirst(): void
+    {
+        $vulnerable = static fn (string $slug, ?float $score): Risk => new Risk($slug, $slug, '1.0', '1.1', ['x'], [
+            'vulnerabilities' => [['title' => 'Issue', 'cvss_score' => $score]],
+        ]);
+        $closed = static fn (string $slug, string $reason): Risk => new Risk($slug, $slug, '1.0', null, ['x'], [
+            'closed' => ['date' => '2026-01-01', 'reason' => $reason, 'reason_text' => $reason],
+        ]);
+        $sorter = new RiskSorter();
+        $sorted = $sorter->sort([
+            new Risk('update', 'update', '1.0.0', '1.1.0', ['x']),
+            $closed('closed-author', 'author-request'),
+            $vulnerable('medium', 5.0),
+            new Risk('behind', 'behind', '1.0.0', '1.4.0', ['x', 'y']),
+            $closed('closed-security', 'security-issue'),
+            $vulnerable('severe', 9.8),
+            new Risk('skipped-fix', 'skipped-fix', '1.0', '1.1', ['x', 'y'], ['security_release' => '1.1']),
+        ], 'priority', 'desc');
+
+        self::assertSame(
+            ['severe', 'medium', 'skipped-fix', 'closed-security', 'behind', 'closed-author', 'update'],
+            array_map(static fn (Risk $risk): string => $risk->pluginSlug, $sorted)
+        );
+        self::assertSame(
+            ['security', 'security', 'security', 'security', 'attention', 'attention', 'update'],
+            array_map([$sorter, 'level'], $sorted)
+        );
+    }
+
     public function testUnknownSortKeyPreservesInputOrder(): void
     {
         $first = new Risk('first', 'First', '1.0.0', null, ['Risk']);

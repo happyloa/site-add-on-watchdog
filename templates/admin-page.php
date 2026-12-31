@@ -2,8 +2,9 @@
 /**
  * Watchdog dashboard.
  *
- * @var array<int, array{risk: Risk, vulnerabilities: array<int, array<string, mixed>>, attributes: array<string, string>}> $watchdogRiskRows
- * @var int $watchdogVulnerabilityCount
+ * @var array<int, array{risk: Risk, level: string, update_url: string, vulnerabilities: array<int, array<string, mixed>>, attributes: array<string, string>}> $watchdogRiskRows
+ * @var int $watchdogSecurityCount
+ * @var array<string, string> $watchdogPluginNames
  * @var string[] $watchdogIgnored
  * @var array $watchdogSettings
  * @var int $watchdogHistoryRetention
@@ -25,6 +26,8 @@
  * @var array<string, bool> $watchdogNoticeFlags
  * @var string $watchdogNotificationResult
  * @var string $watchdogFailedNotificationStatus
+ * @var string $watchdogIgnoredNotice
+ * @var string $watchdogUnignoredNotice
  * @var string $watchdogChannelTest
  * @var string $watchdogChannelTestStatus
  * @var string $watchdogRiskSearch
@@ -92,16 +95,16 @@ if ($watchdogLastScanAt === null) {
 } elseif ($watchdogRiskTotal === 0) {
     $watchdogRiskTone = 'ok';
     $watchdogRiskHint = __('All clear', 'site-add-on-watchdog');
-} elseif ($watchdogVulnerabilityCount > 0) {
+} elseif ($watchdogSecurityCount > 0) {
     $watchdogRiskTone = 'danger';
     $watchdogRiskHint = sprintf(
-        /* translators: %s: number of vulnerabilities. */
-        _n('%s known vulnerability', '%s known vulnerabilities', $watchdogVulnerabilityCount, 'site-add-on-watchdog'),
-        number_format_i18n($watchdogVulnerabilityCount)
+        /* translators: %s: number of plugins. */
+        _n('%s with a security risk', '%s with a security risk', $watchdogSecurityCount, 'site-add-on-watchdog'),
+        number_format_i18n($watchdogSecurityCount)
     );
 } else {
     $watchdogRiskTone = 'warn';
-    $watchdogRiskHint = __('Updates available', 'site-add-on-watchdog');
+    $watchdogRiskHint = __('No security risks', 'site-add-on-watchdog');
 }
 
 if ($watchdogLastScanAt === null) {
@@ -241,8 +244,36 @@ $watchdogTabs = [
 
     <?php if ($watchdogNotificationResult === 'sent') : ?>
         <div class="notice notice-success is-dismissible"><p><?php esc_html_e('Notifications were dispatched.', 'site-add-on-watchdog'); ?></p></div>
+    <?php elseif ($watchdogNotificationResult === 'queued') : ?>
+        <div class="notice notice-info is-dismissible"><p><?php esc_html_e('Notifications are queued and will be sent shortly.', 'site-add-on-watchdog'); ?></p></div>
+    <?php elseif ($watchdogNotificationResult === 'failed') : ?>
+        <div class="notice notice-error is-dismissible"><p><?php esc_html_e('Some notifications could not be delivered. Watchdog retries them automatically. Open the Delivery tab for details.', 'site-add-on-watchdog'); ?></p></div>
+    <?php elseif ($watchdogNotificationResult === 'no_channel') : ?>
+        <div class="notice notice-warning is-dismissible"><p><?php esc_html_e('Nothing was sent because no notification channel is ready. Turn one on under Settings.', 'site-add-on-watchdog'); ?></p></div>
     <?php elseif ($watchdogNotificationResult === 'throttled') : ?>
         <div class="notice notice-warning is-dismissible"><p><?php esc_html_e('Notifications skipped to avoid rapid re-sends. Please wait a moment and try again.', 'site-add-on-watchdog'); ?></p></div>
+    <?php endif; ?>
+
+    <?php if ($watchdogIgnoredNotice !== '') : ?>
+        <div class="notice notice-success is-dismissible"><p>
+            <?php
+            printf(
+                /* translators: %s: plugin name. */
+                esc_html__('%s is now ignored. You can watch it again from the Ignored Plugins list.', 'site-add-on-watchdog'),
+                '<strong>' . esc_html($watchdogPluginNames[$watchdogIgnoredNotice] ?? $watchdogIgnoredNotice) . '</strong>'
+            );
+            ?>
+        </p></div>
+    <?php elseif ($watchdogUnignoredNotice !== '') : ?>
+        <div class="notice notice-success is-dismissible"><p>
+            <?php
+            printf(
+                /* translators: %s: plugin name. */
+                esc_html__('%s is watched again. Run a scan to check it now.', 'site-add-on-watchdog'),
+                '<strong>' . esc_html($watchdogPluginNames[$watchdogUnignoredNotice] ?? $watchdogUnignoredNotice) . '</strong>'
+            );
+            ?>
+        </p></div>
     <?php endif; ?>
 
     <?php if ($watchdogFailedNotificationStatus === 'resent') : ?>
@@ -349,10 +380,10 @@ $watchdogTabs = [
             <div class="wp-watchdog-card__header">
                 <div>
                     <h2 class="wp-watchdog-card__title"><?php esc_html_e('Potential Risks', 'site-add-on-watchdog'); ?></h2>
-                    <p class="wp-watchdog-card__description"><?php esc_html_e('Plugins with a newer release, a security note in the latest changelog, or a known vulnerability.', 'site-add-on-watchdog'); ?></p>
+                    <p class="wp-watchdog-card__description"><?php esc_html_e('Plugins with a known vulnerability, a security fix you have not installed, a newer release, or a closed WordPress.org listing. The most urgent come first.', 'site-add-on-watchdog'); ?></p>
                 </div>
                 <?php if ($watchdogRiskTotal > 0) : ?>
-                    <a class="button" href="<?php echo esc_url(admin_url('update-core.php')); ?>"><?php esc_html_e('Review updates', 'site-add-on-watchdog'); ?></a>
+                    <a class="button" href="<?php echo esc_url(admin_url('update-core.php')); ?>"><?php esc_html_e('Review all updates', 'site-add-on-watchdog'); ?></a>
                 <?php endif; ?>
             </div>
 
@@ -376,7 +407,13 @@ $watchdogTabs = [
                     'reasons' => __('Reasons', 'site-add-on-watchdog'),
                     'actions' => __('Actions', 'site-add-on-watchdog'),
                 ];
+                $watchdogLevelLabels = [
+                    'security'  => __('Security risk', 'site-add-on-watchdog'),
+                    'attention' => __('Needs attention', 'site-add-on-watchdog'),
+                    'update'    => __('Update available', 'site-add-on-watchdog'),
+                ];
                 $watchdogSortOptions = [
+                    'priority'    => ['sortPriority', 'desc', __('Priority', 'site-add-on-watchdog')],
                     'plugin'      => ['sortPlugin', 'asc', __('Plugin name', 'site-add-on-watchdog')],
                     'risk_count'  => ['sortRiskCount', 'desc', __('Risk count', 'site-add-on-watchdog')],
                     'version_gap' => ['sortVersionGap', 'desc', __('Version gap', 'site-add-on-watchdog')],
@@ -435,14 +472,12 @@ $watchdogTabs = [
                             <thead>
                             <tr>
                                 <?php foreach ($watchdogSortableColumns as $watchdogColumnKey => [$watchdogSortKey, $watchdogSortDefault]) : ?>
-                                    <th scope="col" class="wp-watchdog-risk-table__col-<?php echo esc_attr($watchdogColumnKey); ?>">
+                                    <th scope="col" class="wp-watchdog-risk-table__col-<?php echo esc_attr($watchdogColumnKey); ?>" aria-sort="none">
                                         <button
                                             type="button"
                                             class="wp-watchdog-risk-table__sort"
                                             data-sort-key="<?php echo esc_attr($watchdogSortKey); ?>"
                                             data-sort-default="<?php echo esc_attr($watchdogSortDefault); ?>"
-                                            <?php echo $watchdogColumnKey === 'plugin' ? 'data-sort-initial' : ''; ?>
-                                            aria-sort="none"
                                         >
                                             <?php echo esc_html($watchdogColumns[$watchdogColumnKey]); ?>
                                             <span class="wp-watchdog-risk-table__sort-indicator" aria-hidden="true"></span>
@@ -457,6 +492,7 @@ $watchdogTabs = [
                                 <?php
                                 $watchdogRisk = $watchdogRiskRow['risk'];
                                 $watchdogVulnerabilities = $watchdogRiskRow['vulnerabilities'];
+                                $watchdogIsClosed = ! empty($watchdogRisk->details['closed']);
                                 ?>
                                 <tr
                                     <?php foreach ($watchdogRiskRow['attributes'] as $watchdogAttributeName => $watchdogAttributeValue) : ?>
@@ -465,12 +501,19 @@ $watchdogTabs = [
                                 >
                                     <td data-column="plugin" data-column-label="<?php echo esc_attr($watchdogColumns['plugin']); ?>">
                                         <strong><?php echo esc_html($watchdogRisk->pluginName); ?></strong>
+                                        <span class="wp-watchdog-level wp-watchdog-level--<?php echo esc_attr($watchdogRiskRow['level']); ?>"><?php echo esc_html($watchdogLevelLabels[$watchdogRiskRow['level']]); ?></span>
+                                        <?php if ($watchdogIsClosed || $watchdogRisk->remoteVersion !== null) : ?>
+                                            <a class="wp-watchdog-risk-table__link" href="<?php echo esc_url('https://wordpress.org/plugins/' . $watchdogRisk->pluginSlug . '/' . ($watchdogIsClosed ? '' : '#developers')); ?>" target="_blank" rel="noopener noreferrer">
+                                                <?php $watchdogIsClosed ? esc_html_e('View closure notice', 'site-add-on-watchdog') : esc_html_e('View changelog', 'site-add-on-watchdog'); ?>
+                                                <span class="screen-reader-text"><?php esc_html_e('(opens in a new tab)', 'site-add-on-watchdog'); ?></span>
+                                            </a>
+                                        <?php endif; ?>
                                     </td>
                                     <td data-column="local" data-column-label="<?php echo esc_attr($watchdogColumns['local']); ?>">
                                         <?php echo esc_html($watchdogRisk->localVersion); ?>
                                     </td>
                                     <td data-column="remote" data-column-label="<?php echo esc_attr($watchdogColumns['remote']); ?>">
-                                        <?php echo esc_html($watchdogRisk->remoteVersion ?? __('N/A', 'site-add-on-watchdog')); ?>
+                                        <?php echo esc_html($watchdogRisk->remoteVersion ?? ($watchdogIsClosed ? __('Closed', 'site-add-on-watchdog') : __('N/A', 'site-add-on-watchdog'))); ?>
                                     </td>
                                     <td data-column="reasons" data-column-label="<?php echo esc_attr($watchdogColumns['reasons']); ?>">
                                         <ul class="wp-watchdog-reasons">
@@ -485,7 +528,9 @@ $watchdogTabs = [
                                                         <?php if (! empty($watchdogVuln['severity']) && ! empty($watchdogVuln['severity_label'])) : ?>
                                                             <span class="wp-watchdog-severity wp-watchdog-severity--<?php echo esc_attr(sanitize_html_class((string) $watchdogVuln['severity'])); ?>"><?php echo esc_html($watchdogVuln['severity_label']); ?></span>
                                                         <?php endif; ?>
-                                                        <?php if (! empty($watchdogVuln['title'])) : ?>
+                                                        <?php if (! empty($watchdogVuln['title']) && ! empty($watchdogVuln['id'])) : ?>
+                                                            <a class="wp-watchdog-vulnerability__title" href="<?php echo esc_url('https://wpscan.com/vulnerability/' . rawurlencode((string) $watchdogVuln['id']) . '/'); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($watchdogVuln['title']); ?><span class="screen-reader-text"> <?php esc_html_e('(opens in a new tab)', 'site-add-on-watchdog'); ?></span></a>
+                                                        <?php elseif (! empty($watchdogVuln['title'])) : ?>
                                                             <span class="wp-watchdog-vulnerability__title"><?php echo esc_html($watchdogVuln['title']); ?></span>
                                                         <?php endif; ?>
                                                         <?php if (! empty($watchdogVuln['cve'])) : ?>
@@ -508,11 +553,17 @@ $watchdogTabs = [
                                         <?php endif; ?>
                                     </td>
                                     <td data-column="actions" data-column-label="<?php echo esc_attr($watchdogColumns['actions']); ?>">
+                                        <?php if ($watchdogRiskRow['update_url'] !== '') : ?>
+                                            <a class="button button-small button-primary" href="<?php echo esc_url($watchdogRiskRow['update_url']); ?>">
+                                                <?php esc_html_e('Update', 'site-add-on-watchdog'); ?>
+                                                <span class="screen-reader-text"><?php echo esc_html($watchdogRisk->pluginName); ?></span>
+                                            </a>
+                                        <?php endif; ?>
                                         <form method="post" action="<?php echo esc_url($watchdogPostUrl); ?>">
                                             <?php wp_nonce_field($watchdogActionPrefix . '_ignore'); ?>
                                             <input type="hidden" name="action" value="<?php echo esc_attr($watchdogActionPrefix . '_ignore'); ?>">
                                             <input type="hidden" name="plugin_slug" value="<?php echo esc_attr($watchdogRisk->pluginSlug); ?>">
-                                            <button class="button button-small" type="submit"><?php esc_html_e('Ignore', 'site-add-on-watchdog'); ?></button>
+                                            <button class="button button-small" type="submit"><?php esc_html_e('Ignore', 'site-add-on-watchdog'); ?> <span class="screen-reader-text"><?php echo esc_html($watchdogRisk->pluginName); ?></span></button>
                                         </form>
                                     </td>
                                 </tr>
@@ -520,6 +571,7 @@ $watchdogTabs = [
                             </tbody>
                         </table>
                     </div>
+                    <p class="wp-watchdog-risk-table__no-results" role="status" data-no-results></p>
                 </div>
             <?php endif; ?>
         </div>
@@ -538,7 +590,7 @@ $watchdogTabs = [
                                 <input type="hidden" name="action" value="<?php echo esc_attr($watchdogActionPrefix . '_unignore'); ?>">
                                 <input type="hidden" name="plugin_slug" value="<?php echo esc_attr($watchdogIgnoredSlug); ?>">
                                 <button class="wp-watchdog-chip" type="submit">
-                                    <?php echo esc_html($watchdogIgnoredSlug); ?>
+                                    <?php echo esc_html($watchdogPluginNames[$watchdogIgnoredSlug] ?? $watchdogIgnoredSlug); ?>
                                     <span class="dashicons dashicons-no-alt" aria-hidden="true"></span>
                                     <span class="screen-reader-text"><?php esc_html_e('Stop ignoring', 'site-add-on-watchdog'); ?></span>
                                 </button>
@@ -629,7 +681,7 @@ $watchdogTabs = [
                 </div>
                 <div data-watchdog-frequency-options>
                     <div class="wp-watchdog-field" data-watchdog-frequency-target="daily">
-                        <label class="wp-watchdog-field__label" for="wp-watchdog-daily-time"><?php esc_html_e('Daily send time', 'site-add-on-watchdog'); ?></label>
+                        <label class="wp-watchdog-field__label" for="wp-watchdog-daily-time"><?php esc_html_e('Daily scan time', 'site-add-on-watchdog'); ?></label>
                         <div class="wp-watchdog-field__control">
                             <input
                                 id="wp-watchdog-daily-time"
@@ -642,7 +694,7 @@ $watchdogTabs = [
                         </div>
                     </div>
                     <div class="wp-watchdog-field" data-watchdog-frequency-target="weekly">
-                        <label class="wp-watchdog-field__label" for="wp-watchdog-weekly-day"><?php esc_html_e('Weekly send day', 'site-add-on-watchdog'); ?></label>
+                        <label class="wp-watchdog-field__label" for="wp-watchdog-weekly-day"><?php esc_html_e('Weekly scan day', 'site-add-on-watchdog'); ?></label>
                         <div class="wp-watchdog-field__control">
                             <div class="wp-watchdog-field__inline">
                                 <select id="wp-watchdog-weekly-day" name="settings[notifications][weekly_day]">
@@ -650,7 +702,7 @@ $watchdogTabs = [
                                         <option value="<?php echo esc_attr((string) $watchdogWeekdayNumber); ?>" <?php selected($watchdogWeeklyDay, $watchdogWeekdayNumber); ?>><?php echo esc_html($watchdogWeekdayLabel); ?></option>
                                     <?php endforeach; ?>
                                 </select>
-                                <label class="screen-reader-text" for="wp-watchdog-weekly-time"><?php esc_html_e('Weekly send time', 'site-add-on-watchdog'); ?></label>
+                                <label class="screen-reader-text" for="wp-watchdog-weekly-time"><?php esc_html_e('Weekly scan time', 'site-add-on-watchdog'); ?></label>
                                 <input
                                     id="wp-watchdog-weekly-time"
                                     name="settings[notifications][weekly_time]"
@@ -717,7 +769,7 @@ $watchdogTabs = [
                         'webhook' => ['url', __('Teams webhook URL', 'site-add-on-watchdog')],
                     ],
                     'notes'  => [
-                        __('Supports Microsoft Teams Workflows and existing Incoming Webhook connectors.', 'site-add-on-watchdog'),
+                        __('Use the webhook URL of a Teams workflow. Microsoft turned off the older Office 365 connector URLs in May 2026.', 'site-add-on-watchdog'),
                     ],
                 ],
                 'webhook' => [

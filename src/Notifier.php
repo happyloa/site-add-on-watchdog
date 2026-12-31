@@ -25,17 +25,25 @@ class Notifier
 
     /**
      * @param Risk[] $risks
+     *
+     * @return 'sent'|'failed'|'queued'|'no_channel' Failed jobs stay in the queue and are retried.
      */
-    public function notify(array $risks): void
+    public function notify(array $risks): string
     {
         $jobs = $this->buildJobs($risks);
 
         if ($jobs === []) {
-            return;
+            return 'no_channel';
         }
 
         $this->notificationQueue->enqueue($jobs);
-        $this->processQueue();
+        $result = $this->processQueue();
+
+        if ($result['processed'] === 0) {
+            return 'queued';
+        }
+
+        return $result['succeeded'] < $result['processed'] ? 'failed' : 'sent';
     }
 
     /**
@@ -142,7 +150,7 @@ class Notifier
             'teams' => [
                 'field' => 'webhook',
                 'description' => __('Microsoft Teams webhook', 'site-add-on-watchdog'),
-                'formatter' => fn (): array => $this->messageFormatter->teams($risks, $plainTextReport, $isTest),
+                'formatter' => fn (): array => $this->messageFormatter->teams($risks, $isTest),
             ],
             'webhook' => [
                 'field' => 'url',

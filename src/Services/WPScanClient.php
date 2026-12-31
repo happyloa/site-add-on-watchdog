@@ -8,6 +8,7 @@ class WPScanClient
 {
     private const CACHE_TTL_HOURS = 12;
     private const ERROR_TTL_HOURS = 6;
+    private const ERROR_KEY = Version::PREFIX . '_wpscan_error';
 
     /**
      * @param string|\Closure|null $apiKey The key, or a callback that returns it. The callback
@@ -78,7 +79,13 @@ class WPScanClient
             return [];
         }
 
-        $code = wp_remote_retrieve_response_code($response);
+        $code = (int) wp_remote_retrieve_response_code($response);
+        if ($code === 404) {
+            // WPScan has no entry for this plugin. Cache that answer, because
+            // each repeat counts against the daily request limit.
+            set_transient($cacheKey, [], $this->getCacheTtl());
+            return [];
+        }
         if ($code !== 200) {
             $this->lookupFailed = true;
             $this->recordErrorResponse($code);
@@ -92,7 +99,7 @@ class WPScanClient
             return [];
         }
         if ($rawVulnerabilities === []) {
-            delete_transient($this->getErrorKey());
+            delete_transient(self::ERROR_KEY);
             set_transient($cacheKey, [], $this->getCacheTtl());
             return [];
         }
@@ -106,7 +113,7 @@ class WPScanClient
             $activeVulnerabilities
         );
 
-        delete_transient($this->getErrorKey());
+        delete_transient(self::ERROR_KEY);
         set_transient($cacheKey, $vulnerabilities, $this->getCacheTtl());
 
         return $vulnerabilities;
@@ -121,21 +128,32 @@ class WPScanClient
         );
     }
 
-    private function getErrorKey(): string
-    {
-        return Version::PREFIX . '_wpscan_error';
-    }
-
     private function isInCooldown(): bool
     {
-        $error = get_transient($this->getErrorKey());
+        $error = get_transient(self::ERROR_KEY);
         if (! is_array($error) || ! isset($error['code']) || ! is_numeric($error['code'])) {
             return false;
         }
 
         $code = (int) $error['code'];
 
-        return $code === 429 || $code >= 500;
+        return $this->shouldPause($code);
+    }
+
+    /**
+     * A rejected key fails for every plugin, so it pauses the lookups as well.
+     */
+    private function shouldPause(int $code): bool
+    {
+        return in_array($code, [401, 403, 429], true) || $code >= 500;
+    }
+
+    /**
+     * Resumes the lookups, for example after the API key was changed.
+     */
+    public static function clearPause(): void
+    {
+        delete_transient(self::ERROR_KEY);
     }
 
     /**
@@ -215,6 +233,9 @@ class WPScanClient
         }
         if (! is_scalar($cve)) {
             $cve = null;
+        } elseif (preg_match('/^\d{4}-\d+$/', (string) $cve) === 1) {
+            // WPScan references leave out the prefix.
+            $cve = 'CVE-' . $cve;
         }
 
         $cvssScore = $vulnerability['cvss_score'] ?? null;
@@ -240,7 +261,10 @@ class WPScanClient
             $discovered = null;
         }
 
+        $id = $vulnerability['id'] ?? null;
+
         return [
+            'id'          => is_scalar($id) ? (string) $id : null,
             'title'       => $title,
             'references'  => $references,
             'fixed_in'    => $fixedIn,
@@ -266,16 +290,21 @@ class WPScanClient
 
     private function recordErrorResponse(int $code): void
     {
-        if ($code !== 429 && $code < 500) {
+        if (! $this->shouldPause($code)) {
             return;
         }
 
-        $message = $code === 429
-            ? __('WPScan API rate limited; queries are paused temporarily.', 'site-add-on-watchdog')
-            : __('WPScan API is temporarily unavailable; queries are paused.', 'site-add-on-watchdog');
+        $message = match ($code) {
+            401, 403 => __(
+                'WPScan did not accept the API key. Check the key under Settings.',
+                'site-add-on-watchdog'
+            ),
+            429 => __('WPScan API rate limited; queries are paused temporarily.', 'site-add-on-watchdog'),
+            default => __('WPScan API is temporarily unavailable; queries are paused.', 'site-add-on-watchdog'),
+        };
 
         set_transient(
-            $this->getErrorKey(),
+            self::ERROR_KEY,
             [
                 'code'    => $code,
                 'message' => $message,

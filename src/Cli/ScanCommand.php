@@ -39,6 +39,10 @@ class ScanCommand
         try {
             $notified = $this->plugin->runScan($notify);
 
+            if ($this->plugin->lastScanFailed()) {
+                throw new \RuntimeException('The scan could not be completed. No saved results were changed.');
+            }
+
             if (class_exists('\WP_CLI')) {
                 \WP_CLI::success(sprintf(
                     'Scan completed. Notified: %s.',

@@ -5,6 +5,7 @@ namespace Watchdog\Repository;
 use Watchdog\TestingMode;
 use Watchdog\Version;
 use Watchdog\Services\NotificationValidator;
+use Watchdog\Services\WPScanClient;
 
 class SettingsRepository
 {
@@ -221,6 +222,10 @@ class SettingsRepository
 
         if ($this->canPersist()) {
             update_option(self::OPTION, $filtered, false);
+        }
+
+        if ($filtered['notifications']['wpscan_api_key'] !== $current['notifications']['wpscan_api_key']) {
+            WPScanClient::clearPause();
         }
 
         return $validationErrors;

@@ -1,6 +1,6 @@
 # Site Add-on Watchdog architecture
 
-Version 1.10.3 keeps the WordPress entry file deliberately small and puts each responsibility behind a focused class.
+Version 1.11.0 keeps the WordPress entry file deliberately small and puts each responsibility behind a focused class.
 
 ```text
 site-add-on-watchdog.php
@@ -26,12 +26,15 @@ site-add-on-watchdog.php
 - `Plugin` owns WordPress hooks and coordinates use cases; scanning and message formatting stay in their own services.
 - `RiskRepository` and `SettingsRepository` own the shapes of the risk and settings options. `NotificationQueue` owns the queue and `Plugin` owns the cron status. The `MigratesLegacyOptions` trait holds the fallback to the option names used before the rename.
 - `uninstall.php` deletes those options and the scheduled events when the plugin is deleted. Add any new option to its list.
-- `Scanner` contains provider isolation and cached WordPress.org lookups. A plugin with no directory entry skips the version checks and still gets its WPScan lookup. A temporary lookup failure keeps that plugin's previous risk and does not abort the remaining scan.
+- `Scanner` contains provider isolation and cached WordPress.org lookups. A plugin with no directory entry skips the version checks and still gets its WPScan lookup. A temporary lookup failure keeps that plugin's previous risk and does not abort the remaining scan. A closed plugin is a finding, not a failure. A plugin whose `Update URI` header names another host skips the directory, because its slug can belong to an unrelated plugin.
+- The scanner reads the changelog entries of every release newer than the installed one, up to the directory version. Only the version and the changelog are cached.
+- `Plugin::dropResolvedRisks()` removes saved risks of plugins that were updated or deleted since the last scan. It runs after WordPress changes a plugin, before the dashboard renders, and before a report is sent by hand.
+- `Plugin::runScan()` returns whether alerts were dispatched. Callers that report a result must also check `lastScanFailed()`.
 - `Plugin::schedule()` runs on every request, so it must stay cheap. It writes the cron status only when the status changes. It also runs while `wp-cron.php` loads, so it must leave a due event for WP-Cron to run.
 - `Notifier` creates delivery jobs, while `MessageFormatter` owns platform payload formats and `NotificationQueue` owns retry state.
 - WP-Cron, REST, WP-CLI, and admin requests can use the queue at the same time. Every change to it goes through `NotificationQueue::updateQueue()`, which holds `OptionLock` and reads and writes the database row directly. `get_option()` is not safe there, because another request can put an old value back in a shared object cache. A process claims one job before sending it, which hides the job from the others for 15 minutes, and sends without holding the lock. If the process dies, the job is sent again after that time.
 - Email uses the site's WordPress mail transport. Temporary `wp_mail_failed` listeners capture provider errors, and mail plugin exceptions are contained so other channels can continue. A successful return confirms acceptance for sending, not inbox delivery.
-- `AdminPage` handles permissions, nonces, redirects, and rendering. Sorting remains independently testable through `RiskSorter`, which also supplies the sort and search values the risk table script reads.
+- `AdminPage` handles permissions, nonces, redirects, and rendering. Sorting remains independently testable through `RiskSorter`, which also rates each risk (`security`, `attention`, or `update`) and supplies the sort and search values the risk table script reads.
 
 ## Extension points
 

@@ -4,6 +4,6 @@ namespace Watchdog;
 
 final class Version
 {
-    public const NUMBER = '1.10.3';
+    public const NUMBER = '1.11.0';
     public const PREFIX = 'siteadwa';
 }

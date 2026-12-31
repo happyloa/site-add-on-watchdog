@@ -110,6 +110,32 @@ class RiskRepository
         update_option(self::HISTORY_OPTION, array_values($history), false);
     }
 
+    /**
+     * Drops saved risks that no longer match an installed plugin and version.
+     *
+     * @param array<string, array<int, string>> $installedVersions Versions keyed by plugin slug.
+     */
+    public function keepInstalled(array $installedVersions): void
+    {
+        $stored = $this->getOptionWithLegacy(self::RISKS_OPTION, self::LEGACY_RISKS_OPTION, []);
+        if (! is_array($stored) || $stored === []) {
+            return;
+        }
+
+        $current = array_values(array_filter(
+            $stored,
+            static fn ($entry): bool => is_array($entry) && in_array(
+                (string) ($entry['local_version'] ?? ''),
+                $installedVersions[(string) ($entry['plugin_slug'] ?? '')] ?? [],
+                true
+            )
+        ));
+
+        if (count($current) !== count($stored)) {
+            update_option(self::RISKS_OPTION, $current, false);
+        }
+    }
+
     public function history(int $limit): array
     {
         $history = $this->loadHistory();
