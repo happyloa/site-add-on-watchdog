@@ -24,10 +24,17 @@ class ResolvedRisksTest extends TestCase
 
     public function testDoesNotWriteWhenNothingChanged(): void
     {
+        $writes = 0;
         $this->stubStoredRisks(['current']);
-        Functions\expect('update_option')->never();
+        Functions\when('update_option')->alias(static function () use (&$writes): bool {
+            $writes++;
+
+            return true;
+        });
 
         (new RiskRepository())->keepInstalled(['current' => ['1.0']]);
+
+        self::assertSame(0, $writes);
     }
 
     /**

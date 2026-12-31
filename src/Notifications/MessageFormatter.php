@@ -253,7 +253,7 @@ final class MessageFormatter
                     'contentType' => 'application/vnd.microsoft.card.adaptive',
                     'contentUrl' => null,
                     'content' => [
-                        '$schema' => 'http://adaptivecards.io/schemas/adaptive-card.json',
+                        '$schema' => 'https://adaptivecards.io/schemas/adaptive-card.json',
                         'type' => 'AdaptiveCard',
                         'version' => '1.2',
                         'body' => $body,
